@@ -18,7 +18,7 @@ async function register(store, vapidKey) {
   // While the app is open, show the same notification the phone would show when closed.
   onMessage(messaging, m => {
     const n = m.notification || {};
-    reg.showNotification(n.title || 'Amma Khata', { body: n.body || '', icon: 'icon-192.png' });
+    reg.showNotification(n.title || 'Lekka', { body: n.body || '', icon: 'icon-192.png' });
   });
   return token;
 }

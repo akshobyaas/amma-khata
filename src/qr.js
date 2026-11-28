@@ -26,6 +26,6 @@ export async function qrPng(text, amount) {
   g.fillStyle = '#23305A';
   g.font = '600 44px sans-serif';
   g.textAlign = 'center';
-  g.fillText('Amma Khata · ' + inr(amount), side / 2, side + 50);
+  g.fillText('To Puttu · ' + inr(amount), side / 2, side + 50);
   return new Promise(res => canvas.toBlob(res, 'image/png'));
 }

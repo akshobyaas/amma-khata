@@ -1,4 +1,4 @@
-// Amma Khata — Gmail script. Runs in Akshobya's Google account, free.
+// Lekka — Gmail script. Runs in Akshobya's Google account, free.
 // Needs canara.gs (copy of src/canara.js) in the same project.
 //
 // Script Properties (Project Settings → Script Properties):
@@ -233,7 +233,7 @@ function realIo_() {
           api_('https://fcm.googleapis.com/v1/projects/' + prop_('PROJECT_ID') + '/messages:send', 'post', { message: {
             token: d.fcmToken,
             webpush: {
-              notification: { title: 'Amma Khata', body: d.lang === 'en' ? msg.en : msg.kn, icon: prop_('APP_URL') + 'icon-192.png' },
+              notification: { title: 'Lekka', body: d.lang === 'en' ? msg.en : msg.kn, icon: prop_('APP_URL') + 'icon-192.png' },
               fcm_options: { link: prop_('APP_URL') }
             }
           } });
@@ -279,6 +279,6 @@ function testPush() {
   var devices = io.list('devices');
   console.log('Devices found: ' + devices.length);
   devices.forEach(function (d) { console.log(d.role + ' · notification token: ' + (d.fcmToken ? 'yes' : 'NO — reminders not turned on')); });
-  io.notify('owner', { en: 'Test from Amma Khata', kn: 'ಪರೀಕ್ಷೆ' });
-  io.notify('amma', { en: 'Test from Amma Khata', kn: 'ಪರೀಕ್ಷೆ' });
+  io.notify('owner', { en: 'Test from Lekka', kn: 'ಪರೀಕ್ಷೆ' });
+  io.notify('amma', { en: 'Test from Lekka', kn: 'ಪರೀಕ್ಷೆ' });
 }

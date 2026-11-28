@@ -109,10 +109,10 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         h('h2', {}, t('sendTo', lang) + ' ' + inr(amt)),
         h('p', {}, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('waitingHint', lang)),
         h('a', { class: 'btn btn-pay', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none',
-          href: whatsAppLink(payee, 'Amma Khata · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
+          href: whatsAppLink(payee, 'Lekka · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
         h('div', { style: 'margin-top:8px' }, copyBtn),
         h('div', { class: 'quiet-row' },
-          h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Amma Khata' })) }, t('tryUpi', lang)),
+          h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })) }, t('tryUpi', lang)),
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => store.cancelPayment(waiting.id) }, t('didntPay', lang))));
     } else {
       const allAmt = Math.max(due, 0);
