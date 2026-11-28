@@ -5,11 +5,14 @@ import { inr, todayIST, parseAmount } from '../format.js';
 import { historyList, pickList, sheet, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
 import { qrPng } from '../qr.js';
+import { countTo, closeSheet } from '../motion.js';
 
 // Akshobya's screen: add expenses, check payments, record cash.
 export function mountOwner(root, { store, payee, getLang, setLang, notice = null }) {
   let data = { expenses: [], payments: [] };
   const stop = store.watch(next => { data = next; render(); });
+  const seen = new Set();
+  let firstRender = true, lastDue = 0;
 
   function field(label, input) { return h('label', { class: 'field' }, h('span', {}, label), input); }
 
@@ -20,8 +23,8 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     const who = [p.payerName, p.upiRef && 'UPI ' + p.upiRef].filter(Boolean).join(' · ');
     const dlg = sheet(t('needsChecking', lang) + ' · ' + inr(p.amount),
       [who ? h('p', { class: 'note' }, who) : null, h('p', { class: 'note' }, t('coversItems', lang)), picker.el],
-      [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.rejectPayment(p.id); dlg.close(); } }, t('notReceived', lang)),
-       h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.resolvePayment(p.id, picker.ids()); dlg.close(); } }, t('confirmReceived', lang))]);
+      [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.rejectPayment(p.id); closeSheet(dlg); } }, t('notReceived', lang)),
+       h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.resolvePayment(p.id, picker.ids()); closeSheet(dlg); } }, t('confirmReceived', lang))]);
   }
 
   function cashSheet(lang) {
@@ -36,11 +39,11 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     });
     const dlg = sheet(t('recordCash', lang),
       [field(t('amount', lang) + ' (₹)', amt), err, h('p', { class: 'note' }, t('coversItems', lang)), pickBox],
-      [h('button', { type: 'button', class: 'btn btn-line', onclick: () => dlg.close() }, t('cancel', lang)),
+      [h('button', { type: 'button', class: 'btn btn-line', onclick: () => closeSheet(dlg) }, t('cancel', lang)),
        h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => {
          const a = parseAmount(amt.value);
          if (a == null) { err.hidden = false; amt.focus(); return; }
-         await store.recordCash({ amount: a, expenseIds: picker.ids() }); dlg.close();
+         await store.recordCash({ amount: a, expenseIds: picker.ids() }); closeSheet(dlg);
        } }, t('save', lang))]);
     amt.focus();
   }
@@ -67,7 +70,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
           try { await navigator.share({ files: [file], text: 'Lekka · ' + inr(amount) }); }
           catch (e) { if (e && e.name === 'AbortError') return; throw e; }
           await store.startPayment({ amount, expenseIds: ids });
-          dlg.close();
+          closeSheet(dlg);
         } else {
           // No share sheet (e.g. laptop): show the image to save, then record once sent.
           const url = URL.createObjectURL(blob);
@@ -76,7 +79,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
             h('p', { class: 'note' }, t('qrSaveHint', lang)),
             h('a', { class: 'btn btn-line', href: url, download: file.name, style: 'display:flex;align-items:center;justify-content:center;text-decoration:none' }, t('saveQr', lang)));
           shareBtn.textContent = t('iSentIt', lang);
-          shareBtn.onclick = async () => { await store.startPayment({ amount, expenseIds: ids }); dlg.close(); };
+          shareBtn.onclick = async () => { await store.startPayment({ amount, expenseIds: ids }); closeSheet(dlg); };
         }
       } catch (e) {
         err.hidden = false; err.textContent = String(e && e.message || e);
@@ -84,7 +87,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     } }, t('shareQr', lang));
     update();
     const dlg = sheet(t('sendQr', lang), [h('p', { class: 'note' }, t('coversItems', lang)), box, label, err],
-      [h('button', { type: 'button', class: 'btn btn-line', onclick: () => dlg.close() }, t('cancel', lang)), shareBtn]);
+      [h('button', { type: 'button', class: 'btn btn-line', onclick: () => closeSheet(dlg) }, t('cancel', lang)), shareBtn]);
   }
 
   function editSheet(e, lang) {
@@ -93,11 +96,11 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     const date = h('input', { type: 'date', value: e.date });
     const dlg = sheet(t('edit', lang),
       [field(t('item', lang), item), field(t('amount', lang) + ' (₹)', amt), field(t('date', lang), date)],
-      [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.deleteExpense(e.id); dlg.close(); } }, t('delete', lang)),
+      [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.deleteExpense(e.id); closeSheet(dlg); } }, t('delete', lang)),
        h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => {
          const a = parseAmount(amt.value);
          if (!item.value.trim() || a == null || !date.value) return;
-         await store.updateExpense(e.id, { item: item.value.trim(), amount: a, date: date.value }); dlg.close();
+         await store.updateExpense(e.id, { item: item.value.trim(), amount: a, date: date.value }); closeSheet(dlg);
        } }, t('save', lang))]);
   }
 
@@ -125,26 +128,33 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
       .sort((a, b) => a.createdAt - b.createdAt);
     const busy = new Set(data.payments.filter(p => p.status === 'waiting').flatMap(p => p.expenseIds));
 
-    const alerts = toCheck.map(p => h('div', { class: 'alert' },
+    const alerts = toCheck.map(p => h('div', { class: 'alert enter' },
       h('span', {},
         h('strong', { style: 'display:block;font-size:20px' }, inr(p.amount)),
         h('span', { class: 'meta', style: 'display:block' }, t(p.status === 'needs_check' || isStale(p, now) ? 'needsChecking' : 'statusWaiting', lang)),
         p.payerName ? h('span', { class: 'meta', style: 'display:block' }, p.payerName) : null),
       h('button', { type: 'button', class: 'btn-quiet', style: 'flex:0 0 auto', onclick: () => checkSheet(p, lang) }, t('check', lang))));
 
-    const rows = open.length ? datedRows(open, lang, e => h('li', { class: 'row' + (busy.has(e.id) ? ' is-waiting' : '') },
+    let i = 0;
+    const isNew = id => { const n = !seen.has(id); seen.add(id); return n; };
+    const rows = open.length ? datedRows(open, lang, e => { const fresh = isNew(e.id); return h('li', { class: 'row' + (busy.has(e.id) ? ' is-waiting' : '') + (fresh ? ' enter' : ''),
+        style: fresh ? '--i:' + (firstRender ? Math.min(i++, 10) : 0) : null },
       canEdit(e, data.payments)
         ? h('button', { type: 'button', class: 'icon-btn row-actions', 'aria-label': t('edit', lang) + ' ' + e.item, onclick: () => editSheet(e, lang) }, '✎')
         : h('span', { class: 'badge', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
         busy.has(e.id) ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
-      h('span', { class: 'amt' }, inr(e.amount))))
+      h('span', { class: 'amt' }, inr(e.amount))); })
       : [h('li', { class: 'empty' }, t('allClear', lang))];
 
+    const bandEl = coverBand(lang, due, open, langToggle(lang, setLang), true);
+    const fig = bandEl.querySelector('.figure');
+    if (fig) countTo(fig, firstRender ? 0 : lastDue, Math.abs(due), n => inr(n));
+    lastDue = Math.abs(due);
     root.replaceChildren(
-      coverBand(lang, due, open, langToggle(lang, setLang), true),
+      bandEl,
       notice,
-      h('main', {},
+      h('main', { class: 'sheet-page' + (firstRender ? ' first' : '') },
         alerts,
         addForm(lang),
         h('h2', { class: 'page-title' }, t('unpaidItems', lang)),
@@ -155,6 +165,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
         h('button', { type: 'button', class: 'btn btn-ink', disabled: !open.length, onclick: () => sendQrSheet(lang) }, t('sendQr', lang)),
         h('div', { class: 'quiet-row' },
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => cashSheet(lang) }, t('recordCash', lang))))));
+    firstRender = false;
   }
 
   return stop;

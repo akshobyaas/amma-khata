@@ -120,3 +120,81 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; }
 
 /* Owner add form: the date matches the other fields */
 .add input[type=date] { background: #fff; color: var(--ink); font-family: inherit; }
+
+/* =================== Modern layer + motion =================== */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); --page-bg: #EEF1F6; }
+body { background: var(--page-bg); }
+.app { background: transparent; }
+
+/* The white ledger sheet sits on the red band with rounded corners */
+.band { padding-bottom: 42px; }
+.sheet-page { position: relative; background: #fff; margin-top: -24px; border-radius: 26px 26px 0 0; padding-top: 4px; min-height: 70vh; }
+.sheet-page .page-title:first-child { margin-top: 18px; }
+#notice:not(:empty) { position: relative; z-index: 1; background: #fff; margin-top: -24px; border-radius: 26px 26px 0 0; padding: 6px 0 2px; }
+#notice:not(:empty) + .sheet-page { margin-top: 0; border-radius: 0; }
+.sheet-page.first { animation: sheetUp .6s var(--ease) both; }
+@keyframes sheetUp { from { transform: translateY(28px); opacity: .0; } }
+
+/* Floating pay bar */
+.paybar { left: max(10px, calc(50% - 270px)); right: max(10px, calc(50% - 270px)); bottom: 10px; border: 0; border-radius: 24px;
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px rgba(35, 48, 90, .18), 0 2px 6px rgba(35, 48, 90, .08); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+.paybar-inner.swap-in { animation: swapIn .34s var(--ease); }
+@keyframes swapIn { from { opacity: 0; transform: translateY(10px); } }
+.amt-live { display: inline-block; }
+.amt-live.bump { animation: bump .3s var(--ease); }
+@keyframes bump { 40% { transform: scale(1.14); } }
+
+/* Buttons: soft press */
+.btn { border-radius: 16px; transition: transform .16s var(--ease), background-color .25s, box-shadow .25s, opacity .2s; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn-pay:not(:disabled) { box-shadow: 0 8px 18px rgba(242, 183, 5, .35); }
+.btn-ink { box-shadow: 0 8px 18px rgba(35, 48, 90, .22); }
+.btn-quiet, .icon-btn { transition: opacity .15s, transform .15s var(--ease); }
+.btn-quiet:active, .icon-btn:active { opacity: .6; transform: scale(.97); }
+
+/* Rows: tint and tick */
+.row { transition: background-color .25s var(--ease); }
+.tick { transition: background-color .2s var(--ease), border-color .2s var(--ease); }
+.tick.pop { animation: pop .34s var(--ease); }
+.tick.pop::after { animation: draw .28s var(--ease) .06s both; }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes draw { from { opacity: 0; transform: rotate(45deg) translate(-1px, -1px) scale(.4); } }
+.row.enter { animation: rowIn .46s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes rowIn { from { opacity: 0; transform: translateY(12px); } }
+
+/* Received: green tick pops with a ring */
+.status.ok { display: flex; align-items: center; gap: 14px; padding: 6px 2px; }
+.status.ok .check { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; background: var(--paid); color: #fff; display: grid; place-items: center;
+  font-size: 22px; font-weight: 700; animation: checkPop .55s var(--ease) both, ring 1s .2s ease-out; }
+@keyframes checkPop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes ring { from { box-shadow: 0 0 0 0 rgba(30, 123, 79, .45); } to { box-shadow: 0 0 0 18px rgba(30, 123, 79, 0); } }
+
+/* Sheets slide up from the bottom */
+dialog { border-radius: 26px 26px 0 0; padding-top: 26px; box-shadow: 0 -10px 40px rgba(35, 48, 90, .18); }
+dialog::before { content: ''; display: block; width: 42px; height: 4px; border-radius: 2px; background: #D5DBE7; margin: -12px auto 16px; }
+dialog[open] { animation: sheetIn .36s var(--ease); }
+dialog[open]::backdrop { animation: fade .3s ease-out; }
+dialog.closing { animation: sheetOut .26s ease-in forwards; }
+dialog.closing::backdrop { animation: fade .26s ease-in reverse forwards; }
+@keyframes sheetIn { from { transform: translateY(100%); } }
+@keyframes sheetOut { to { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Language switch: the white pill slides */
+.lang { position: relative; isolation: isolate; padding: 3px; }
+.lang::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); background: #fff; border-radius: 999px;
+  transition: transform .22s var(--ease); z-index: -1; }
+.lang[data-lang="kn"]::before { transform: translateX(100%); }
+.lang button, .lang button[aria-pressed="true"] { min-width: 64px; background: none; color: #fff; font-weight: 500; transition: color .22s; }
+.lang[data-lang="en"] button[lang="en"], .lang[data-lang="kn"] button[lang="kn"] { color: var(--kumkuma); font-weight: 600; }
+
+/* Alerts and inputs */
+.alert { border: 1.5px solid var(--rule); border-radius: 18px; box-shadow: 0 6px 18px rgba(35, 48, 90, .08); }
+.alert.enter { animation: rowIn .42s var(--ease) both; }
+.field input, .add input { transition: border-color .2s, box-shadow .2s; }
+.field input:focus, .add input:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(35, 48, 90, .10); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

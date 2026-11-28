@@ -1,6 +1,7 @@
 import { h, shortDate, longDate } from '../dom.js';
 import { t } from '../i18n.js';
 import { inr, groupByDate, fill } from '../format.js';
+import { animateCancel } from '../motion.js';
 
 const stateKey = { waiting: 'statusWaiting', confirmed: 'statusConfirmed', needs_check: 'statusNeedsCheck', cancelled: 'statusCancelled' };
 const istDay = ms => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -55,6 +56,7 @@ export function pickList(open, preselected, lang, onChange = () => {}) {
 export function sheet(titleText, body, actions) {
   const dlg = h('dialog', { 'aria-label': titleText }, h('h2', {}, titleText), body, h('div', { class: 'sheet-actions' }, actions));
   dlg.addEventListener('close', () => dlg.remove());
+  animateCancel(dlg);
   document.body.append(dlg);
   dlg.showModal();
   return dlg;
