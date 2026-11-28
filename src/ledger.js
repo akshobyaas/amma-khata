@@ -4,7 +4,8 @@ const DAY_MS = 24 * 3600 * 1000;
 
 export function balance(expenses, payments) {
   const spent = expenses.reduce((s, e) => s + e.amount, 0);
-  const paid = payments.filter(p => p.status === 'confirmed').reduce((s, p) => s + p.amount, 0);
+  // Part of a payment can be marked as his own money (allowance, bike petrol); only the rest pays for items.
+  const paid = payments.filter(p => p.status === 'confirmed').reduce((s, p) => s + p.amount - (p.ownMoney || 0), 0);
   return spent - paid;
 }
 

@@ -3,7 +3,7 @@ import { t } from '../i18n.js';
 import { inr, groupByDate, fill } from '../format.js';
 import { animateCancel } from '../motion.js';
 
-const stateKey = { waiting: 'statusWaiting', confirmed: 'statusConfirmed', needs_check: 'statusNeedsCheck', cancelled: 'statusCancelled' };
+const stateKey = { waiting: 'statusWaiting', confirmed: 'statusConfirmed', needs_check: 'statusNeedsCheck', cancelled: 'statusCancelled', personal: 'statusPersonal' };
 const istDay = ms => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 export function historyList(payments, lang, { showCancelled = false } = {}) {

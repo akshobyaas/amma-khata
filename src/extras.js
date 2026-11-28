@@ -38,7 +38,7 @@ export function monthSummary(expenses, payments, month) {
   const inMonth = expenses.filter(e => String(e.date).startsWith(month));
   const spent = inMonth.reduce((s, e) => s + e.amount, 0);
   const received = payments.filter(p => p.status === 'confirmed' && istDay(p.resolvedAt || p.createdAt).startsWith(month))
-    .reduce((s, p) => s + p.amount, 0);
+    .reduce((s, p) => s + p.amount - (p.ownMoney || 0), 0);
   const groups = new Map();
   for (const e of inMonth) {
     const k = key(e.item);

@@ -227,3 +227,5 @@ dialog.closing::backdrop { animation: fade .26s ease-in reverse forwards; }
 .phones li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--rule, #C9D6EA); border-radius: 14px; background: #fff; }
 .phones .what { display: grid; gap: 2px; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .summary-top .bar { animation: none; } }
+.sheet-actions { flex-wrap: wrap; }
+.sheet-actions .sheet-wide { flex: 1 0 100%; order: 3; padding: 6px 0 0; }

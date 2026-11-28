@@ -69,12 +69,13 @@ export async function createStore(firebaseConfig) {
     cancelPayment(id) { return updateDoc(doc(db, 'payments', id), { status: 'cancelled', resolvedAt: now() }); },
 
     // Owner: confirm a payment by hand and mark the items it covers as paid.
-    async resolvePayment(id, expenseIds) {
+    async resolvePayment(id, expenseIds, ownMoney = 0) {
       const b = writeBatch(db);
-      b.update(doc(db, 'payments', id), { status: 'confirmed', expenseIds, resolvedAt: now() });
+      b.update(doc(db, 'payments', id), { status: 'confirmed', expenseIds, ownMoney, resolvedAt: now() });
       expenseIds.forEach(e => b.update(doc(db, 'expenses', e), { paidBy: id }));
       await b.commit();
     },
+    markPersonal(id) { return updateDoc(doc(db, 'payments', id), { status: 'personal', resolvedAt: now() }); },
     rejectPayment(id) { return updateDoc(doc(db, 'payments', id), { status: 'cancelled', resolvedAt: now() }); },
     async recordCash({ amount, expenseIds }) {
       const ref = doc(collection(db, 'payments'));
