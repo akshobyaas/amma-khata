@@ -204,3 +204,26 @@ dialog.closing::backdrop { animation: fade .26s ease-in reverse forwards; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--ink); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .fade-out { transition: opacity .35s ease, transform .35s var(--ease); opacity: 0; transform: translateY(-6px); }
+
+/* Amma's QR panel and owner extras */
+.qr-box:empty { display: none; }
+.qr-box { margin-top: 10px; display: grid; gap: 8px; justify-items: center; }
+.qr-img { width: 200px; height: auto; border-radius: 12px; background: #fff; }
+.more-ways { margin-top: 10px; }
+.more-ways summary { cursor: pointer; color: var(--ink-soft, #5A6588); font-size: .95rem; text-align: center; list-style: none; }
+.more-ways summary::-webkit-details-marker { display: none; }
+.more-ways[open] summary { margin-bottom: 4px; }
+.summary { margin: 0 16px; padding: 14px 16px; border: 1px solid var(--rule, #C9D6EA); border-radius: 16px; background: #fff; }
+.summary-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.summary-figures div { display: grid; gap: 2px; }
+.summary-figures strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.summary-figures .paid { color: var(--paid, #1E7B4F); }
+.summary-top { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.summary-top li { display: grid; grid-template-columns: minmax(0, 7rem) 1fr auto; gap: 10px; align-items: center; font-size: .95rem; }
+.summary-top li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-top .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--kumkuma, #A3122A), var(--arishina, #F2B705)); width: var(--w); transform-origin: left; animation: grow .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.phones { list-style: none; margin: 0 16px; padding: 0; display: grid; gap: 8px; }
+.phones li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--rule, #C9D6EA); border-radius: 14px; background: #fff; }
+.phones .what { display: grid; gap: 2px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .summary-top .bar { animation: none; } }

@@ -91,12 +91,25 @@ function runNightly(io) {
   });
 }
 
+// Reminds Amma in the morning only when something has waited 2+ days, so it doesn't nag after every purchase.
 function runMorning(io) {
-  var spent = io.list('expenses').reduce(function (s, e) { return s + e.amount; }, 0);
+  var expenses = io.list('expenses');
+  var spent = expenses.reduce(function (s, e) { return s + e.amount; }, 0);
   var paid = io.list('payments').filter(function (p) { return p.status === 'confirmed'; })
     .reduce(function (s, p) { return s + p.amount; }, 0);
   var due = spent - paid;
-  if (due > 0) io.notify('amma', { en: 'Balance due ' + inr(due), kn: 'ಬಾಕಿ ' + inr(due) });
+  if (due <= 0) return;
+  var today = new Date(io.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  var oldest = expenses.filter(function (e) { return e.paidBy == null && e.date; })
+    .map(function (e) { return e.date; }).sort()[0];
+  if (!oldest) return;
+  var days = (Date.parse(today) - Date.parse(oldest)) / DAY_MS;
+  if (days >= 2) io.notify('amma', { en: 'Balance due ' + inr(due), kn: 'ಬಾಕಿ ' + inr(due) });
+}
+
+// FCM says the phone is gone (app removed or browser data cleared).
+function isDeadToken(errText) {
+  return /UNREGISTERED|registration-token-not-registered|not a valid FCM registration token/i.test(String(errText));
 }
 
 // Firestore REST value format <-> plain objects
@@ -227,6 +240,7 @@ function realIo_() {
       }) });
     },
     notify: function (role, msg) {
+      var self = this;
       var devices = this.list('devices').filter(function (d) { return d.role === role && d.fcmToken; });
       devices.forEach(function (d) {
         try {
@@ -237,7 +251,13 @@ function realIo_() {
               fcm_options: { link: prop_('APP_URL') }
             }
           } });
-        } catch (e) { console.warn('Push failed for ' + (d.label || role) + ' (' + d.id + '): ' + e); }
+        } catch (e) {
+          if (isDeadToken(e)) {
+            // Clear the dead token so this phone stops failing; it gets a new one when reminders are turned on again.
+            try { self.commit([{ col: 'devices', id: d.id, op: 'update', data: { fcmToken: null } }]); } catch (e2) {}
+            console.warn('Removed dead notification token for ' + (d.label || role) + ' (' + d.id + ')');
+          } else console.warn('Push failed for ' + (d.label || role) + ' (' + d.id + '): ' + e);
+        }
       });
     }
   };

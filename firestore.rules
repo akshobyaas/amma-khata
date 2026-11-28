@@ -17,7 +17,11 @@ service cloud.firestore {
         && request.resource.data.key == get(/databases/$(database)/documents/config/setup).data[request.resource.data.role + 'Key'];
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'lang', 'label']);
+      allow delete: if isOwner();
     }
+
+    // Saved Kannada names for items (owner's screen only; Amma reads the name stored on each item).
+    match /names/{n} { allow read, write: if isOwner(); }
 
     match /expenses/{id} {
       allow read: if isDevice();

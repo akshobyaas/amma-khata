@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { kannadaName, itemSuggestions, monthSummary, toCSV } from '../src/extras.js';
+
+test('kannadaName prefers a saved name, then the built-in list, ignoring case and spaces', () => {
+  assert.equal(kannadaName('Petrol', {}), 'ಪೆಟ್ರೋಲ್');
+  assert.equal(kannadaName(' vegetables ', {}), 'ತರಕಾರಿ');
+  assert.equal(kannadaName('Petrol', { petrol: 'ಬೈಕ್ ಪೆಟ್ರೋಲ್' }), 'ಬೈಕ್ ಪೆಟ್ರೋಲ್');
+  assert.equal(kannadaName('Bangalore trip', {}), null);
+});
+test('itemSuggestions lists past item names once, most recent first', () => {
+  const ex = [{ item: 'Petrol', createdAt: 1 }, { item: 'Milk', createdAt: 3 }, { item: 'petrol', createdAt: 2 }];
+  assert.deepEqual(itemSuggestions(ex), ['Milk', 'petrol']);
+});
+test('monthSummary totals spending and money received for one month', () => {
+  const ex = [{ item: 'Petrol', amount: 1750, date: '2026-11-13' }, { item: 'Petrol', amount: 250, date: '2026-11-20' },
+              { item: 'Milk', amount: 60, date: '2026-11-21' }, { item: 'Old', amount: 999, date: '2026-10-30' }];
+  const ps = [{ amount: 1000, status: 'confirmed', createdAt: Date.parse('2026-11-15T10:00:00+05:30') },
+              { amount: 500, status: 'waiting', createdAt: Date.parse('2026-11-16T10:00:00+05:30') },
+              { amount: 300, status: 'confirmed', createdAt: Date.parse('2026-10-02T10:00:00+05:30') }];
+  const s = monthSummary(ex, ps, '2026-11');
+  assert.equal(s.spent, 2060);
+  assert.equal(s.received, 1000);
+  assert.deepEqual(s.top[0], { item: 'Petrol', amount: 2000 });
+});
+test('toCSV writes one row per expense and payment, quoting commas and quotes', () => {
+  const csv = toCSV([{ item: 'Rice, 5kg "sona"', amount: 450, date: '2026-11-13', paidBy: null }],
+                    [{ amount: 450, status: 'confirmed', method: 'upi', payerName: 'A T SRIDHAR', upiRef: '1327', createdAt: Date.parse('2026-11-14T09:00:00+05:30') }]);
+  const lines = csv.trim().split('\n');
+  assert.equal(lines[0], 'Type,Date,Item or payer,Amount,Status,Reference');
+  assert.equal(lines[1], 'Expense,2026-11-13,"Rice, 5kg ""sona""",450,Unpaid,');
+  assert.equal(lines[2], 'Payment,2026-11-14,A T SRIDHAR,450,confirmed,1327');
+});

@@ -41,9 +41,21 @@ export async function createStore(firebaseConfig) {
       return () => { a(); b(); };
     },
 
-    addExpense({ item, amount, date }) {
-      return addDoc(collection(db, 'expenses'), { item, amount, date, createdAt: now(), notifiedAt: null, paidBy: null });
+    addExpense({ item, amount, date, itemKn = null }) {
+      return addDoc(collection(db, 'expenses'), { item, itemKn, amount, date, createdAt: now(), notifiedAt: null, paidBy: null });
     },
+
+    // Owner only: saved Kannada names ({ 'petrol': 'ಪೆಟ್ರೋಲ್' }) and the list of set-up phones.
+    watchNames(cb) {
+      return onSnapshot(collection(db, 'names'), s => {
+        const out = {}; s.docs.forEach(d => { out[d.id] = d.data().kn; }); cb(out);
+      }, () => cb({}));
+    },
+    saveName(key, kn) { return setDoc(doc(db, 'names', key), { kn }); },
+    watchDevices(cb) {
+      return onSnapshot(collection(db, 'devices'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+    },
+    removeDevice(id) { return deleteDoc(doc(db, 'devices', id)); },
     updateExpense(id, patch) { return updateDoc(doc(db, 'expenses', id), patch); },
     deleteExpense(id) { return deleteDoc(doc(db, 'expenses', id)); },
 
