@@ -24,12 +24,22 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
   function checkSheet(p, lang) {
     const open = pickable(data.expenses, data.payments, p.id);
     const pre = p.expenseIds && p.expenseIds.length ? p.expenseIds : allocate(p.amount, open).expenseIds;
-    const picker = pickList(open, pre, lang);
+    const split = h('p', { class: 'note split-note' });
+    const picked = () => open.filter(e => picker.ids().includes(e.id)).reduce((s, e) => s + e.amount, 0);
+    const rest = () => Math.max(0, p.amount - picked());
+    const showSplit = () => {
+      const r = rest(), k = picked();
+      split.hidden = !(k > 0 && r > 0);
+      split.textContent = fill(t('splitNote', lang), { items: inr(k), rest: inr(r) });
+    };
+    const picker = pickList(open, pre, lang, showSplit);
     const who = [p.payerName, p.upiRef && 'UPI ' + p.upiRef].filter(Boolean).join(' · ');
     const dlg = sheet(t('needsChecking', lang) + ' · ' + inr(p.amount),
-      [who ? h('p', { class: 'note' }, who) : null, h('p', { class: 'note' }, t('coversItems', lang)), picker.el],
+      [who ? h('p', { class: 'note' }, who) : null, h('p', { class: 'note' }, t('coversItems', lang)), picker.el, split],
       [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.rejectPayment(p.id); closeSheet(dlg); } }, t('notReceived', lang)),
-       h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.resolvePayment(p.id, picker.ids()); closeSheet(dlg); } }, t('confirmReceived', lang))]);
+       h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.resolvePayment(p.id, picker.ids(), picked() > 0 ? rest() : 0); closeSheet(dlg); } }, t('confirmReceived', lang)),
+       h('button', { type: 'button', class: 'btn-quiet sheet-wide', onclick: async () => { await store.markPersonal(p.id); closeSheet(dlg); } }, t('myMoney', lang))]);
+    showSplit();
   }
 
   function cashSheet(lang) {

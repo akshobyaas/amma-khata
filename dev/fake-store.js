@@ -25,10 +25,11 @@ export function createFakeStore({ role = 'amma', expenses = [], payments = [] } 
       emit(); return id;
     },
     async cancelPayment(id) { find('payments', id).status = 'cancelled'; emit(); },
-    async resolvePayment(id, expenseIds) {
-      Object.assign(find('payments', id), { status: 'confirmed', expenseIds, resolvedAt: now() });
+    async resolvePayment(id, expenseIds, ownMoney = 0) {
+      Object.assign(find('payments', id), { status: 'confirmed', expenseIds, ownMoney, resolvedAt: now() });
       expenseIds.forEach(e => (find('expenses', e).paidBy = id)); emit();
     },
+    async markPersonal(id) { find('payments', id).status = 'personal'; emit(); },
     async rejectPayment(id) { find('payments', id).status = 'cancelled'; emit(); },
     async recordCash({ amount, expenseIds }) {
       const id = 'p' + n++;

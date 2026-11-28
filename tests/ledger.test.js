@@ -57,3 +57,15 @@ test('pickable keeps the items of the payment being checked', () => {
   const ps = [pay({ id: 'w', expenseIds: ['e0'] })];
   assert.equal(pickable(opening, ps, 'w')[0].id, 'e0');
 });
+
+test('own money (status personal) does not reduce the balance', () => {
+  const ex = [{ id: 'e1', amount: 500, paidBy: null }];
+  const pay = [{ id: 'p1', amount: 2500, status: 'personal', expenseIds: [] }];
+  assert.equal(balance(ex, pay), 500);
+});
+
+test('the part of a payment marked as own money does not reduce the balance', () => {
+  const ex = [{ id: 'e1', amount: 1849, paidBy: 'p1' }, { id: 'e2', amount: 500, paidBy: null }];
+  const pay = [{ id: 'p1', amount: 5350, ownMoney: 3501, status: 'confirmed', expenseIds: ['e1'] }];
+  assert.equal(balance(ex, pay), 500);
+});
