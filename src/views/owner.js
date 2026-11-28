@@ -1,7 +1,8 @@
 import { h, langToggle, shortDate } from '../dom.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
-import { inr, todayIST, parseAmount } from '../format.js';
+import { inr, todayIST, parseAmount, fill } from '../format.js';
+import { kannadaName, nameKey, itemSuggestions, monthSummary, toCSV } from '../extras.js';
 import { historyList, pickList, sheet, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
 import { qrPng } from '../qr.js';
@@ -10,7 +11,11 @@ import { countTo, closeSheet } from '../motion.js';
 // Akshobya's screen: add expenses, check payments, record cash.
 export function mountOwner(root, { store, payee, getLang, setLang, notice = null }) {
   let data = { expenses: [], payments: [] };
-  const stop = store.watch(next => { data = next; render(); });
+  let names = {}, devices = [];
+  const stopData = store.watch(next => { data = next; render(); });
+  const stopNames = store.watchNames ? store.watchNames(n => { names = n; }) : () => {};
+  const stopDevices = store.watchDevices ? store.watchDevices(d => { devices = d; if (!firstRender) render(); }) : () => {};
+  const stop = () => { stopData(); stopNames(); stopDevices(); };
   const seen = new Set();
   let firstRender = true, lastDue = 0;
 
@@ -94,18 +99,23 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     const item = h('input', { type: 'text', value: e.item });
     const amt = h('input', { type: 'text', inputmode: 'decimal', value: String(e.amount) });
     const date = h('input', { type: 'date', value: e.date });
+    const kn = h('input', { type: 'text', value: e.itemKn || kannadaName(e.item, names) || '', lang: 'kn' });
     const dlg = sheet(t('edit', lang),
-      [field(t('item', lang), item), field(t('amount', lang) + ' (₹)', amt), field(t('date', lang), date)],
+      [field(t('item', lang), item), field(t('knName', lang), kn), field(t('amount', lang) + ' (₹)', amt), field(t('date', lang), date)],
       [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.deleteExpense(e.id); closeSheet(dlg); } }, t('delete', lang)),
        h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => {
          const a = parseAmount(amt.value);
          if (!item.value.trim() || a == null || !date.value) return;
-         await store.updateExpense(e.id, { item: item.value.trim(), amount: a, date: date.value }); closeSheet(dlg);
+         const knVal = kn.value.trim();
+         await store.updateExpense(e.id, { item: item.value.trim(), amount: a, date: date.value, itemKn: knVal || null });
+         if (knVal && knVal !== kannadaName(item.value, {})) await store.saveName(nameKey(item.value), knVal);
+         closeSheet(dlg);
        } }, t('save', lang))]);
   }
 
   function addForm(lang) {
-    const item = h('input', { type: 'text', placeholder: t('item', lang), 'aria-label': t('item', lang), autocomplete: 'off', enterkeyhint: 'next' });
+    const list = h('datalist', { id: 'past-items' }, itemSuggestions(data.expenses).slice(0, 40).map(n => h('option', { value: n })));
+    const item = h('input', { type: 'text', placeholder: t('item', lang), 'aria-label': t('item', lang), autocomplete: 'off', enterkeyhint: 'next', list: 'past-items' });
     const amt = h('input', { type: 'text', inputmode: 'decimal', placeholder: '₹', 'aria-label': t('amount', lang), autocomplete: 'off' });
     const date = h('input', { type: 'date', value: todayIST(), 'aria-label': t('date', lang) });
     const err = h('p', { class: 'error full', role: 'alert', hidden: true }, t('item', lang) + ' + ' + t('amount', lang));
@@ -113,9 +123,39 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
       ev.preventDefault();
       const a = parseAmount(amt.value);
       if (!item.value.trim() || a == null) { err.hidden = false; return; }
-      await store.addExpense({ item: item.value.trim(), amount: a, date: date.value || todayIST() });
+      await store.addExpense({ item: item.value.trim(), amount: a, date: date.value || todayIST(), itemKn: kannadaName(item.value, names) });
       item.value = ''; amt.value = ''; item.focus();
-    } }, item, amt, date, h('button', { type: 'submit', class: 'btn btn-ink' }, t('addExpense', lang)), err);
+    } }, list, item, amt, date, h('button', { type: 'submit', class: 'btn btn-ink' }, t('addExpense', lang)), err);
+  }
+
+  function summaryCard(lang) {
+    const m = monthSummary(data.expenses, data.payments, todayIST().slice(0, 7));
+    return h('section', { class: 'summary' },
+      h('div', { class: 'summary-figures' },
+        h('div', {}, h('span', { class: 'meta' }, t('spent', lang)), h('strong', {}, inr(m.spent))),
+        h('div', {}, h('span', { class: 'meta' }, t('received', lang)), h('strong', { class: 'paid' }, inr(m.received)))),
+      m.top.length ? h('ul', { class: 'summary-top' }, m.top.map(x => h('li', {},
+        h('span', {}, x.item), h('span', { class: 'bar', style: '--w:' + Math.round(x.amount / m.top[0].amount * 100) + '%' }), h('span', {}, inr(x.amount))))) : null);
+  }
+
+  function phonesList(lang) {
+    if (!devices.length) return null;
+    return h('ul', { class: 'phones' }, devices.map(d => h('li', {},
+      h('span', { class: 'what' },
+        h('span', { class: 'name' }, d.label || (d.role === 'amma' ? "Amma's phone" : 'Phone')),
+        h('span', { class: 'meta' }, t(d.role === 'amma' ? 'roleAmma' : 'roleOwner', lang) + ', ' +
+          t(d.fcmToken ? 'remindersOnShort' : 'remindersOffShort', lang) + (d.id === store.uid ? ', ' + t('thisPhone', lang) : ''))),
+      d.id === store.uid ? null : h('button', { type: 'button', class: 'btn-quiet', onclick: () => {
+        const dlg = sheet(t('remove', lang), [h('p', { class: 'note' }, fill(t('removePhoneQ', lang), { name: d.label || d.role }))],
+          [h('button', { type: 'button', class: 'btn btn-line', onclick: () => closeSheet(dlg) }, t('cancel', lang)),
+           h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.removeDevice(d.id); closeSheet(dlg); } }, t('remove', lang))]);
+      } }, t('remove', lang)))));
+  }
+
+  function exportCsv() {
+    const blob = new Blob([toCSV(data.expenses, data.payments)], { type: 'text/csv' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: 'lekka-' + todayIST() + '.csv' });
+    document.body.append(a); a.click(); a.remove();
   }
 
   function render() {
@@ -143,7 +183,8 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
         ? h('button', { type: 'button', class: 'icon-btn row-actions', 'aria-label': t('edit', lang) + ' ' + e.item, onclick: () => editSheet(e, lang) }, '✎')
         : h('span', { class: 'badge', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
-        busy.has(e.id) ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
+        busy.has(e.id) ? h('span', { class: 'meta' }, t('statusWaiting', lang))
+          : (e.itemKn || kannadaName(e.item, names)) ? h('span', { class: 'meta', lang: 'kn' }, e.itemKn || kannadaName(e.item, names)) : null),
       h('span', { class: 'amt' }, inr(e.amount))); })
       : [h('li', { class: 'empty' }, t('allClear', lang))];
 
@@ -160,7 +201,13 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
         h('h2', { class: 'page-title' }, t('unpaidItems', lang)),
         h('ul', { class: 'ledger' }, rows),
         h('h2', { class: 'page-title' }, t('history', lang)),
-        historyList(data.payments, lang, { showCancelled: true })),
+        historyList(data.payments, lang, { showCancelled: true }),
+        h('h2', { class: 'page-title' }, t('thisMonth', lang)),
+        summaryCard(lang),
+        devices.length ? h('h2', { class: 'page-title' }, t('phones', lang)) : null,
+        phonesList(lang),
+        h('div', { style: 'padding:18px 16px 0;text-align:center' },
+          h('button', { type: 'button', class: 'btn-quiet', onclick: exportCsv }, t('exportCsv', lang)))),
       h('div', { class: 'paybar' }, h('div', { class: 'paybar-inner' },
         h('button', { type: 'button', class: 'btn btn-ink', disabled: !open.length, onclick: () => sendQrSheet(lang) }, t('sendQr', lang)),
         h('div', { class: 'quiet-row' },

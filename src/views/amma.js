@@ -4,6 +4,8 @@ import { balance, unpaid } from '../ledger.js';
 import { inr, payPlan, parseAmount } from '../format.js';
 import { historyList, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
+import { qrPng } from '../qr.js';
+import { kannadaName } from '../extras.js';
 import { countTo, playOnce, closeSheet, animateCancel } from '../motion.js';
 
 // Opens regular WhatsApp (not WhatsApp Business) on Android; elsewhere falls back to wa.me.
@@ -97,17 +99,31 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     } else if (waiting) {
       key = 'wait';
       const amt = waiting.amount;
-      const copyBtn = h('button', { type: 'button', class: 'btn btn-line', onclick: async () => {
+      const copyBtn = h('button', { type: 'button', class: 'btn-quiet', onclick: async () => {
         try { await navigator.clipboard.writeText(String(amt)); copyBtn.textContent = '✓ ' + t('copied', lang); } catch {}
-      } }, t('copyAmount', lang) + ' ' + inr(amt));
+      } }, t('copyAmount', lang));
+      const qrBox = h('div', { class: 'qr-box' });
+      const shareBtn = h('button', { type: 'button', class: 'btn btn-pay', onclick: async () => {
+        const blob = await qrPng(upiLink({ ...payee, amount: amt, note: 'Lekka' }), amt);
+        const file = new File([blob], 'lekka-' + amt + '.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], text: 'Lekka · ' + inr(amt) }); } catch {}
+        } else {
+          const url = URL.createObjectURL(blob);
+          qrBox.replaceChildren(h('img', { src: url, alt: 'QR ' + inr(amt), class: 'qr-img' }),
+            h('a', { class: 'btn btn-line', href: url, download: 'lekka-' + amt + '.png', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none' }, t('saveQr', lang)));
+        }
+      } }, t('shareQr', lang));
       bar = h('div', { class: 'status', role: 'status' },
         h('h2', {}, t('sendTo', lang) + ' ' + inr(amt)),
-        h('p', {}, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('waitingHint', lang)),
-        h('a', { class: 'btn btn-pay', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none',
-          href: whatsAppLink(payee, 'Lekka · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
-        h('div', { style: 'margin-top:8px' }, copyBtn),
+        h('p', {}, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('qrAmmaHint', lang)),
+        shareBtn, qrBox,
+        h('details', { class: 'more-ways' }, h('summary', {}, t('moreWays', lang)),
+          h('div', { class: 'quiet-row' },
+            h('a', { class: 'btn-quiet', href: whatsAppLink(payee, 'Lekka · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
+            copyBtn,
+            h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })) }, t('tryUpi', lang)))),
         h('div', { class: 'quiet-row' },
-          h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })) }, t('tryUpi', lang)),
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => store.cancelPayment(waiting.id) }, t('didntPay', lang))));
     } else if (pickedTotal > 0) {
       key = 'sel';
@@ -168,7 +184,7 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
               style: isNew ? '--i:' + (firstRender ? Math.min(i++, 10) : 0) : null },
             h('label', { for: 'x-' + e.id },
               h('span', { class: 'cell' }, box, tick),
-              h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
+              h('span', { class: 'what' }, h('span', { class: 'name', lang: lang }, lang === 'kn' ? (e.itemKn || kannadaName(e.item, {}) || e.item) : e.item),
                 isBusy ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
               h('span', { class: 'amt' }, inr(e.amount))));
           return li;

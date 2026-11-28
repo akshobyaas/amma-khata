@@ -4,10 +4,17 @@ import { firebaseConfig } from '../firebase-config.js';
 
 const base = 'https://www.gstatic.com/firebasejs/10.14.1';
 
+// One worker does both jobs: notifications and keeping the app up to date.
+export function registerWorker() {
+  if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  return navigator.serviceWorker.register(
+    './firebase-messaging-sw.js?config=' + encodeURIComponent(JSON.stringify(firebaseConfig)),
+    { scope: './', updateViaCache: 'none' });
+}
+
 async function register(store, vapidKey) {
   const { getMessaging, getToken, onMessage } = await import(`${base}/firebase-messaging.js`);
-  const reg = await navigator.serviceWorker.register(
-    './firebase-messaging-sw.js?config=' + encodeURIComponent(JSON.stringify(firebaseConfig)), { scope: './' });
+  const reg = await registerWorker();
   await navigator.serviceWorker.ready; // getToken can hang if the worker hasn't started yet
   const messaging = getMessaging(store.app);
   const token = await Promise.race([

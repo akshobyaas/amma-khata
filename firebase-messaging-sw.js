@@ -16,3 +16,24 @@ self.addEventListener('notificationclick', event => {
     return clients.openWindow('./');
   }));
 });
+
+// Auto-update: always ask the network for this site's own files (skipping the browser cache),
+// and fall back to the last copy only when offline. A new version shows up on the next open.
+const CACHE = 'lekka-v1';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    try {
+      const res = await fetch(req, { cache: 'no-cache' });
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    } catch (e) {
+      const hit = await caches.match(req, { ignoreSearch: req.mode === 'navigate' });
+      if (hit) return hit;
+      throw e;
+    }
+  })());
+});

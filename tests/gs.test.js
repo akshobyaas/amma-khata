@@ -101,14 +101,33 @@ test('nightly tells Amma about new items once', () => {
   assert.equal(io.sent.length, 1);
   assert.match(io.sent[0].en, /1 new.*₹60/);
 });
-test('morning reminds Amma only while something is due', () => {
+test('morning reminds Amma when something has been unpaid for 2 or more days', () => {
   const g = load();
-  const io = fakeIo({ expenses: [{ id: 'a', amount: 100, paidBy: null }], payments: [{ id: 'p', amount: 100, status: 'confirmed' }] });
+  const io = fakeIo({ expenses: [{ id: 'a', amount: 5210, date: '2026-11-13', paidBy: null }] });
+  io.now = () => Date.parse('2026-11-15T08:00:00+05:30');
+  g.runMorning(io);
+  assert.equal(io.sent.length, 1);
+  assert.match(io.sent[0].en, /₹5,210/);
+});
+test('morning stays quiet when the only unpaid items are from yesterday or today', () => {
+  const g = load();
+  const io = fakeIo({ expenses: [{ id: 'a', amount: 60, date: '2026-11-14', paidBy: null }] });
+  io.now = () => Date.parse('2026-11-15T08:00:00+05:30');
   g.runMorning(io);
   assert.equal(io.sent.length, 0);
-  io.db.expenses.push({ id: 'b', amount: 5210, paidBy: null });
+});
+test('morning stays quiet when nothing is due', () => {
+  const g = load();
+  const io = fakeIo({ expenses: [{ id: 'a', amount: 100, date: '2026-11-01', paidBy: 'p' }], payments: [{ id: 'p', amount: 100, status: 'confirmed' }] });
+  io.now = () => Date.parse('2026-11-15T08:00:00+05:30');
   g.runMorning(io);
-  assert.match(io.sent[0].en, /₹5,210/);
+  assert.equal(io.sent.length, 0);
+});
+test('isDeadToken spots FCM errors for phones that are gone', () => {
+  const g = load();
+  assert.equal(g.isDeadToken('404 { "status": "NOT_FOUND", "errorCode": "UNREGISTERED" }'), true);
+  assert.equal(g.isDeadToken('400 INVALID_ARGUMENT The registration token is not a valid FCM registration token'), true);
+  assert.equal(g.isDeadToken('503 UNAVAILABLE'), false);
 });
 test('Firestore values round-trip', () => {
   const g = load();

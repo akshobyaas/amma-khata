@@ -23,6 +23,8 @@ async function loadStore() {
     return { store: createFakeStore({ role: demo, ...demoData() }), payee: { pa: '6366594660@upi', pn: 'AKSHOBYA A S', wa: '916366594660' } };
   }
   const cfg = await import('./firebase-config.js');
+  // Keeps the app up to date without clearing the cache (see firebase-messaging-sw.js).
+  import('./src/push.js').then(m => m.registerWorker()).catch(e => console.warn('worker', e));
   if (cfg.firebaseConfig.apiKey === 'PASTE_HERE') {
     message('Firebase keys are missing. Fill in firebase-config.js (see README).');
     return null;

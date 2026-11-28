@@ -1,6 +1,7 @@
 // In-memory store with the same API as src/db.js, for previewing screens without Firebase.
 export function createFakeStore({ role = 'amma', expenses = [], payments = [] } = {}) {
-  const state = { expenses: structuredClone(expenses), payments: structuredClone(payments) };
+  const state = { expenses: structuredClone(expenses), payments: structuredClone(payments), names: {},
+    devices: [{ id: 'u-owner', role: 'owner', label: "Akshobya's phone", fcmToken: 'x' }, { id: 'u-amma', role: 'amma', label: "Amma's phone", fcmToken: null }] };
   const subs = new Set();
   let n = 100;
   const emit = () => subs.forEach(cb => cb(structuredClone(state)));
@@ -10,6 +11,10 @@ export function createFakeStore({ role = 'amma', expenses = [], payments = [] } 
     uid: 'u-' + role,
     async myDevice() { return { role, lang: 'kn' }; },
     async bindDevice() {}, async saveToken() {}, async setLang() {},
+    watchNames(cb) { queueMicrotask(() => cb({ ...state.names })); return () => {}; },
+    async saveName(k, kn) { state.names[k] = kn; },
+    watchDevices(cb) { queueMicrotask(() => cb(structuredClone(state.devices))); return () => {}; },
+    async removeDevice(id) { state.devices = state.devices.filter(d => d.id !== id); },
     watch(cb) { subs.add(cb); queueMicrotask(() => cb(structuredClone(state))); return () => subs.delete(cb); },
     async addExpense(e) { state.expenses.push({ id: 'e' + n++, createdAt: now(), notifiedAt: null, paidBy: null, ...e }); emit(); },
     async updateExpense(id, patch) { Object.assign(find('expenses', id), patch); emit(); },
