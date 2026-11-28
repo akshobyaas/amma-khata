@@ -19,7 +19,7 @@ export const strings = {
     notSetUp: "This phone isn't set up yet. Open the setup link Akshobya sent.",
     itemsSince: '{n} items since {d}', oneItemSince: '1 item since {d}', orTick: 'Or tick only the items you want to pay',
     clear: 'Clear', ok: 'Check', needsCheckingShort: 'Needs checking',
-    sendQr: 'Send QR to Amma', shareQr: 'Share QR on WhatsApp', saveQr: 'Save QR', iSentIt: 'I sent it',
+    sendQr: 'Send QR to Amma', shareQr: 'Share on WhatsApp', saveQr: 'Save QR', iSentIt: 'I sent it',
     qrSaveHint: 'Save this QR and send it to Amma on WhatsApp. She opens it and taps Send payment.',
     sendTo: 'Send to Akshobya', openWhatsApp: 'Open WhatsApp and pay', copyAmount: 'Copy amount', copied: 'Copied', tryUpi: 'Try UPI app',
     allowNotifications: 'Turn on reminders', remindersOn: 'Reminders are on',

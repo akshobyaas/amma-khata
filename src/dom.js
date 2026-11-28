@@ -13,8 +13,16 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 export function langToggle(lang, onChange) {
-  const b = (code, label) => h('button', { type: 'button', 'aria-pressed': String(lang === code), lang: code, onclick: () => onChange(code) }, label);
-  return h('div', { class: 'lang', role: 'group', 'aria-label': 'Language / ಭಾಷೆ' }, b('en', 'EN'), b('kn', 'ಕನ್ನಡ'));
+  // The white pill slides to the chosen language first, then the screen switches.
+  const group = h('div', { class: 'lang', role: 'group', 'aria-label': 'Language / ಭಾಷೆ', 'data-lang': lang });
+  const b = (code, label) => h('button', { type: 'button', 'aria-pressed': String(lang === code), lang: code, onclick: () => {
+    if (code === lang) return;
+    group.dataset.lang = code;
+    const slow = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setTimeout(() => onChange(code), slow ? 220 : 0);
+  } }, label);
+  group.append(b('en', 'EN'), b('kn', 'ಕನ್ನಡ'));
+  return group;
 }
 
 export function shortDate(iso, lang) {

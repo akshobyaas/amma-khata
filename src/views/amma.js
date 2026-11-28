@@ -4,6 +4,7 @@ import { balance, unpaid } from '../ledger.js';
 import { inr, payPlan, parseAmount } from '../format.js';
 import { historyList, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
+import { countTo, playOnce, closeSheet, animateCancel } from '../motion.js';
 
 // Opens regular WhatsApp (not WhatsApp Business) on Android; elsewhere falls back to wa.me.
 function whatsAppLink(payee, text) {
@@ -53,21 +54,28 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         e.preventDefault();
         const amount = parseAmount(input.value);
         if (amount == null) { input.focus(); return; }
-        dlg.close(); dlg.remove(); pay({ kind: 'other', amount });
+        closeSheet(dlg); pay({ kind: 'other', amount });
       } },
         h('h2', { id: 'other-title' }, t('otherAmount', lang)),
         h('label', { class: 'field' }, h('span', {}, t('enterAmount', lang) + ' (₹)'), input),
         h('div', { class: 'sheet-actions' },
-          h('button', { type: 'button', class: 'btn btn-line', onclick: () => { dlg.close(); dlg.remove(); } }, t('cancel', lang)),
+          h('button', { type: 'button', class: 'btn btn-line', onclick: () => closeSheet(dlg) }, t('cancel', lang)),
           h('button', { type: 'submit', class: 'btn btn-pay' }, t('pay', lang)))));
+    dlg.addEventListener('close', () => dlg.remove());
+    animateCancel(dlg);
     document.body.append(dlg);
     dlg.showModal();
     input.focus();
   }
 
-  function render() {
+  // Persistent pieces, so state changes can animate instead of being rebuilt.
+  const barInner = h('div', { class: 'paybar-inner' });
+  const paybar = h('div', { class: 'paybar' }, barInner);
+  const seen = new Set();
+  let firstRender = true, lastDue = 0, lastBarKey = null;
+
+  function state() {
     const lang = getLang();
-    document.documentElement.lang = lang;
     const due = balance(data.expenses, data.payments);
     const open = unpaid(data.expenses);
     const waiting = data.payments.filter(p => p.status === 'waiting' && p.by === store.uid)
@@ -75,28 +83,19 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     const busy = new Set(data.payments.filter(p => p.status === 'waiting').flatMap(p => p.expenseIds));
     for (const id of [...picked]) if (!open.some(e => e.id === id) || busy.has(id)) picked.delete(id);
     const pickedTotal = open.filter(e => picked.has(e.id)).reduce((s, e) => s + e.amount, 0);
+    return { lang, due, open, waiting, busy, pickedTotal };
+  }
 
-    const band = coverBand(lang, due, open, langToggle(lang, setLang));
-
-    const rows = open.length
-      ? datedRows(open, lang, e => {
-          const isBusy = busy.has(e.id);
-          const box = h('input', { type: 'checkbox', id: 'x-' + e.id, checked: picked.has(e.id), disabled: isBusy || !!waiting,
-            onchange: ev => { ev.target.checked ? picked.add(e.id) : picked.delete(e.id); render(); } });
-          return h('li', { class: 'row' + (picked.has(e.id) ? ' is-picked' : '') + (isBusy ? ' is-waiting' : '') },
-            h('label', { for: 'x-' + e.id },
-              h('span', { class: 'cell' }, box, h('span', { class: 'tick', 'aria-hidden': 'true' })),
-              h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
-                isBusy ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
-              h('span', { class: 'amt' }, inr(e.amount))));
-        })
-      : [h('li', { class: 'empty' }, t('allClear', lang))];
-
-    let bar;
+  function renderBar(st) {
+    const { lang, due, waiting, pickedTotal } = st;
+    let key, bar;
     if (flash) {
+      key = 'ok';
       bar = h('div', { class: 'status ok', role: 'status' },
-        h('h2', {}, '✓ ' + t('confirmed', lang)), h('p', {}, inr(flash.amount)));
+        h('span', { class: 'check', 'aria-hidden': 'true' }, '✓'),
+        h('div', {}, h('h2', {}, t('confirmed', lang)), h('p', {}, inr(flash.amount))));
     } else if (waiting) {
+      key = 'wait';
       const amt = waiting.amount;
       const copyBtn = h('button', { type: 'button', class: 'btn btn-line', onclick: async () => {
         try { await navigator.clipboard.writeText(String(amt)); copyBtn.textContent = '✓ ' + t('copied', lang); } catch {}
@@ -110,29 +109,82 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         h('div', { class: 'quiet-row' },
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })) }, t('tryUpi', lang)),
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => store.cancelPayment(waiting.id) }, t('didntPay', lang))));
+    } else if (pickedTotal > 0) {
+      key = 'sel';
+      bar = [h('button', { type: 'button', class: 'btn btn-pay', onclick: () => pay({ kind: 'selected', ids: [...picked] }) },
+               t('paySelected', lang) + ' ', h('span', { class: 'amt-live' }, inr(pickedTotal))),
+             h('div', { class: 'quiet-row' },
+               h('button', { type: 'button', class: 'btn-quiet', onclick: clearPicked }, t('clear', lang)),
+               h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))];
     } else {
+      key = 'all';
       const allAmt = Math.max(due, 0);
-      bar = pickedTotal > 0
-        ? [h('button', { type: 'button', class: 'btn btn-pay', onclick: () => pay({ kind: 'selected', ids: [...picked] }) },
-             t('paySelected', lang) + ' ' + inr(pickedTotal)),
-           h('div', { class: 'quiet-row' },
-             h('button', { type: 'button', class: 'btn-quiet', onclick: () => { picked.clear(); render(); } }, t('clear', lang)),
-             h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))]
-        : [h('button', { type: 'button', class: 'btn btn-pay', disabled: allAmt === 0, onclick: () => pay({ kind: 'all' }) },
-             t('payAll', lang) + ' ' + inr(allAmt)),
-           allAmt > 0 ? h('p', { class: 'note', style: 'text-align:center;margin:8px 0 0' }, t('orTick', lang)) : null,
-           h('div', { class: 'quiet-row' },
-             h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))];
+      bar = [h('button', { type: 'button', class: 'btn btn-pay', disabled: allAmt === 0, onclick: () => pay({ kind: 'all' }) },
+               t('payAll', lang) + ' ' + inr(allAmt)),
+             allAmt > 0 ? h('p', { class: 'note', style: 'text-align:center;margin:8px 0 0' }, t('orTick', lang)) : null,
+             h('div', { class: 'quiet-row' },
+               h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))];
     }
+    const prevAmt = barInner.querySelector('.amt-live');
+    barInner.replaceChildren(...[].concat(bar));
+    if (key !== lastBarKey) playOnce(barInner, 'swap-in');
+    else if (prevAmt) playOnce(barInner.querySelector('.amt-live'), 'bump');
+    lastBarKey = key;
+  }
+
+  function clearPicked() {
+    picked.clear();
+    root.querySelectorAll('.ledger input[type=checkbox]').forEach(b => { b.checked = false; });
+    root.querySelectorAll('.row.is-picked').forEach(r => r.classList.remove('is-picked'));
+    renderBar(state());
+  }
+
+  function render() {
+    const st = state();
+    const { lang, due, open, waiting, busy } = st;
+    document.documentElement.lang = lang;
+
+    const band = coverBand(lang, due, open, langToggle(lang, setLang));
+    const fig = band.querySelector('.figure');
+    if (fig) countTo(fig, firstRender ? 0 : lastDue, Math.abs(due), n => inr(n));
+    lastDue = Math.abs(due);
+
+    let i = 0;
+    const rows = open.length
+      ? datedRows(open, lang, e => {
+          const isBusy = busy.has(e.id);
+          const tick = h('span', { class: 'tick', 'aria-hidden': 'true' });
+          let li;
+          const box = h('input', { type: 'checkbox', id: 'x-' + e.id, checked: picked.has(e.id), disabled: isBusy || !!waiting,
+            onchange: ev => {
+              ev.target.checked ? picked.add(e.id) : picked.delete(e.id);
+              li.classList.toggle('is-picked', ev.target.checked);
+              if (ev.target.checked) playOnce(tick, 'pop');
+              renderBar(state());
+            } });
+          const isNew = !seen.has(e.id);
+          seen.add(e.id);
+          li = h('li', { class: 'row' + (picked.has(e.id) ? ' is-picked' : '') + (isBusy ? ' is-waiting' : '') + (isNew ? ' enter' : ''),
+              style: isNew ? '--i:' + (firstRender ? Math.min(i++, 10) : 0) : null },
+            h('label', { for: 'x-' + e.id },
+              h('span', { class: 'cell' }, box, tick),
+              h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
+                isBusy ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
+              h('span', { class: 'amt' }, inr(e.amount))));
+          return li;
+        })
+      : [h('li', { class: 'empty' }, t('allClear', lang))];
 
     root.replaceChildren(
       band, notice,
-      h('main', {},
+      h('main', { class: 'sheet-page' + (firstRender ? ' first' : '') },
         h('h2', { class: 'page-title' }, t('unpaidItems', lang)),
         h('ul', { class: 'ledger' }, rows),
         h('h2', { class: 'page-title' }, t('history', lang)),
         historyList(data.payments, lang)),
-      h('div', { class: 'paybar' }, h('div', { class: 'paybar-inner' }, bar)));
+      paybar);
+    renderBar(st);
+    firstRender = false;
   }
 
   return () => { stop(); clearTimeout(flashTimer); };
