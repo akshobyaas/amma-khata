@@ -26,8 +26,8 @@ export async function createStore(firebaseConfig) {
       const s = await getDoc(doc(db, 'devices', uid));
       return s.exists() ? s.data() : null;
     },
-    async bindDevice(role, key) {
-      await setDoc(doc(db, 'devices', uid), { role, key, fcmToken: null, lang: 'kn', at: now() });
+    async bindDevice(role, key, label = 'Phone') {
+      await setDoc(doc(db, 'devices', uid), { role, key, label, fcmToken: null, lang: 'kn', at: now() });
     },
     async saveToken(fcmToken) { await updateDoc(doc(db, 'devices', uid), { fcmToken }); },
     async setLang(lang) { await updateDoc(doc(db, 'devices', uid), { lang }); },

@@ -1,6 +1,7 @@
 import { h, langToggle } from './src/dom.js';
 import { t } from './src/i18n.js';
 import { mountAmma } from './src/views/amma.js';
+import { detectDeviceName } from './src/device.js';
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -32,23 +33,32 @@ async function loadStore() {
 
 function setupView(store, role, done) {
   let lang = storedLang(role === 'amma' ? 'kn' : 'en');
+  let guessed = role === 'amma' ? "Amma's phone" : '';
   const draw = (err) => {
     const input = h('input', { type: 'password', id: 'key', autocomplete: 'off', required: true });
+    const nameInput = h('input', { type: 'text', id: 'device-name', autocomplete: 'off', value: guessed, placeholder: t('phoneNameHint', lang) });
     root.replaceChildren(
       h('header', { class: 'band' }, h('div', { class: 'band-top' },
         h('span', { class: 'band-label' }, 'Lekka · ಲೆಕ್ಕ'), langToggle(lang, l => { lang = l; saveLang(l); draw(); }))),
       h('form', { class: 'setup', onsubmit: async e => {
         e.preventDefault();
-        try { await store.bindDevice(role, input.value.trim()); saveLang(lang); history.replaceState(null, '', location.pathname); done(); }
-        catch { draw(true); }
+        const label = nameInput.value.trim() || guessed || 'Phone';
+        try { await store.bindDevice(role, input.value.trim(), label); saveLang(lang); history.replaceState(null, '', location.pathname); done(); }
+        catch { guessed = nameInput.value; draw(true); }
       } },
         h('h1', { style: 'font-size:22px' }, t('setupTitle', lang)),
+        h('label', { class: 'field' }, h('span', {}, t('phoneName', lang)), nameInput),
         h('label', { class: 'field' }, h('span', {}, t('setupKey', lang)), input),
         err ? h('p', { class: 'error', role: 'alert' }, t('setupWrong', lang)) : null,
         h('button', { class: 'btn btn-pay', type: 'submit' }, t('setupButton', lang))));
     input.focus();
   };
   draw(false);
+  if (!guessed) detectDeviceName().then(n => {
+    guessed = n;
+    const el = document.getElementById('device-name');
+    if (el && !el.value) el.value = n;
+  });
 }
 
 async function start() {
