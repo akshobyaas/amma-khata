@@ -78,3 +78,12 @@ test('a waiting payment is preferred over attaching to a confirmed one', () => {
               { id: 'w', amount: 720, createdAt: 2, status: 'waiting', method: 'upi', upiRef: null, expenseIds: [] }];
   assert.equal(matchCredit(credit, ps, new Set()).paymentId, 'w');
 });
+
+test('isAmma accepts a name cut short on either side (8+ letters)', () => {
+  const four = ['A T SRIDHAR', 'U A BHAVANTH', 'SHRIDHAR', 'A T SREED'];
+  assert.equal(isAmma('A T SREEDHAR', four), true);
+  assert.equal(isAmma('SHRIDHAR A T', four), true);
+  assert.equal(isAmma('A T SRIDH', four), true);
+  assert.equal(isAmma('A T S', four), false);
+  assert.equal(isAmma('DEEPIKA G K', four), false);
+});
