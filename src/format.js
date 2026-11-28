@@ -27,3 +27,18 @@ export function parseAmount(s) {
   const n = Number(String(s).replace(/,/g, '').trim());
   return String(s).trim() !== '' && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
+
+// [{date, items}] in the order the dates first appear.
+export function groupByDate(items) {
+  const groups = [];
+  for (const it of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === it.date) last.items.push(it);
+    else groups.push({ date: it.date, items: [it] });
+  }
+  return groups;
+}
+
+export function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (_, k) => (k in values ? String(values[k]) : '{' + k + '}'));
+}

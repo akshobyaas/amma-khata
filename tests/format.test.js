@@ -38,3 +38,12 @@ test('parseAmount reads typed amounts', () => {
 test('parseAmount rejects empty, zero, negative and text', () => {
   for (const s of ['', '0', '-5', 'abc']) assert.equal(parseAmount(s), null);
 });
+import { groupByDate, fill } from '../src/format.js';
+test('groupByDate keeps order and puts each date once', () => {
+  const items = [{ id: 'a', date: '2026-11-13' }, { id: 'b', date: '2026-11-13' }, { id: 'c', date: '2026-11-17' }];
+  assert.deepEqual(groupByDate(items).map(g => [g.date, g.items.map(i => i.id)]),
+    [['2026-11-13', ['a', 'b']], ['2026-11-17', ['c']]]);
+});
+test('fill puts values into {placeholders}', () => {
+  assert.equal(fill('{n} items since {d}', { n: 9, d: '13 Nov' }), '9 items since 13 Nov');
+});
