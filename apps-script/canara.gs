@@ -18,9 +18,18 @@ function nameKey(s) {
   return String(s).trim().toUpperCase().slice(0, 12);
 }
 
+// Banks cut names short (e.g. "A T SREED" for A T SREEDHAR), so one name may be the start
+// of the other, as long as the shorter one has at least 8 characters.
 function isAmma(payer, names) {
-  var key = nameKey(payer);
-  return names.some(function (n) { return nameKey(n) === key; });
+  var full = function (s) { return String(s).trim().toUpperCase().replace(/\s+/g, ' '); };
+  var a = full(payer);
+  return names.some(function (n) {
+    var b = full(n);
+    if (!a || !b) return false;
+    if (a === b || nameKey(a) === nameKey(b)) return true;
+    var short = a.length < b.length ? a : b, long = short === a ? b : a;
+    return short.length >= 8 && long.indexOf(short) === 0;
+  });
 }
 
 function matchCredit(credit, payments, seenRefs) {
