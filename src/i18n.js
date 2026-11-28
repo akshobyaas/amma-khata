@@ -22,7 +22,7 @@ export const strings = {
     sendQr: 'Send QR to Amma', shareQr: 'Share on WhatsApp', saveQr: 'Save QR', iSentIt: 'I sent it',
     qrSaveHint: 'Save this QR and send it to Amma on WhatsApp. She opens it and taps Send payment.',
     sendTo: 'Send to Akshobya', openWhatsApp: 'Open WhatsApp and pay', copyAmount: 'Copy amount', copied: 'Copied', tryUpi: 'Try UPI app',
-    allowNotifications: 'Turn on reminders', remindersOn: 'Reminders are on',
+    allowNotifications: 'Turn on reminders', remindersOn: 'Reminders are on', remindersTurningOn: 'Turning on reminders…',
     remindersBlocked: 'Notifications are blocked. Tap the lock or ⋮ → Site settings → Notifications → Allow, then reload.',
     remindersFailed: "Couldn't turn on reminders:", remindersUnsupported: "This browser can't show reminders. Open the app in Chrome."
   },
@@ -48,7 +48,7 @@ export const strings = {
     sendQr: 'ಅಮ್ಮನಿಗೆ QR ಕಳುಹಿಸಿ', shareQr: 'WhatsApp ನಲ್ಲಿ QR ಹಂಚಿ', saveQr: 'QR ಉಳಿಸಿ', iSentIt: 'ಕಳುಹಿಸಿದೆ',
     qrSaveHint: 'ಈ QR ಉಳಿಸಿ WhatsApp ನಲ್ಲಿ ಅಮ್ಮನಿಗೆ ಕಳುಹಿಸಿ. ಅವರು ಅದನ್ನು ತೆರೆದು Send payment ಒತ್ತುತ್ತಾರೆ.',
     sendTo: 'ಅಕ್ಷೋಭ್ಯನಿಗೆ ಕಳುಹಿಸಿ', openWhatsApp: 'WhatsApp ತೆರೆದು ಪಾವತಿಸಿ', copyAmount: 'ಮೊತ್ತ ನಕಲಿಸಿ', copied: 'ನಕಲಿಸಲಾಗಿದೆ', tryUpi: 'UPI ಆ್ಯಪ್ ಪ್ರಯತ್ನಿಸಿ',
-    allowNotifications: 'ಜ್ಞಾಪನೆಗಳನ್ನು ಆನ್ ಮಾಡಿ', remindersOn: 'ಜ್ಞಾಪನೆಗಳು ಆನ್ ಆಗಿವೆ',
+    allowNotifications: 'ಜ್ಞಾಪನೆಗಳನ್ನು ಆನ್ ಮಾಡಿ', remindersOn: 'ಜ್ಞಾಪನೆಗಳು ಆನ್ ಆಗಿವೆ', remindersTurningOn: 'ಜ್ಞಾಪನೆಗಳನ್ನು ಆನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…',
     remindersBlocked: 'ಅಧಿಸೂಚನೆಗಳು ತಡೆಯಲ್ಪಟ್ಟಿವೆ. ⋮ → Site settings → Notifications → Allow ಮಾಡಿ, ನಂತರ ಮರುಲೋಡ್ ಮಾಡಿ.',
     remindersFailed: 'ಜ್ಞಾಪನೆಗಳನ್ನು ಆನ್ ಮಾಡಲಾಗಲಿಲ್ಲ:', remindersUnsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಜ್ಞಾಪನೆಗಳು ಸಾಧ್ಯವಿಲ್ಲ. Chrome ನಲ್ಲಿ ತೆರೆಯಿರಿ.'
   }

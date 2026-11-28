@@ -29,6 +29,9 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) { say(t('remindersUnsupported', getLang())); return; }
 
   async function turnOn() {
+    // Show progress straight away: registering can take a few seconds.
+    slot.replaceChildren(h('p', { class: 'note push-status', role: 'status', style: 'margin:12px 16px 0' },
+      h('span', { class: 'spinner', 'aria-hidden': 'true' }), t('remindersTurningOn', getLang())));
     let p = Notification.permission;
     if (p === 'default') p = await Notification.requestPermission();
     if (p !== 'granted') { say(t('remindersBlocked', getLang())); return; }
@@ -36,7 +39,12 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
       const token = await register(store, vapidKey);
       if (!token) throw new Error('no token returned');
       say('✓ ' + t('remindersOn', getLang()));
-      setTimeout(() => slot.replaceChildren(), 4000);
+      setTimeout(() => {
+        const msg = slot.firstElementChild;
+        if (!msg) return;
+        msg.classList.add('fade-out');
+        setTimeout(() => slot.replaceChildren(), 400);
+      }, 2500);
     } catch (e) {
       console.error(e);
       slot.replaceChildren(
