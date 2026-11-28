@@ -61,10 +61,10 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
       if (!amount || busy) return;
       busy = true;
       try {
-        const blob = await qrPng(upiLink({ ...payee, amount, note: 'Amma Khata' }), amount);
-        const file = new File([blob], 'amma-khata-' + amount + '.png', { type: 'image/png' });
+        const blob = await qrPng(upiLink({ ...payee, amount, note: 'Lekka' }), amount);
+        const file = new File([blob], 'lekka-' + amount + '.png', { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], text: 'Amma Khata · ' + inr(amount) }); }
+          try { await navigator.share({ files: [file], text: 'Lekka · ' + inr(amount) }); }
           catch (e) { if (e && e.name === 'AbortError') return; throw e; }
           await store.startPayment({ amount, expenseIds: ids });
           dlg.close();

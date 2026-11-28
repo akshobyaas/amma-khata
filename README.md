@@ -1,4 +1,4 @@
-# Amma Khata
+# Lekka (ಲೆಕ್ಕ)
 
 A free two-phone app: Akshobya adds expenses, Amma pays any part by UPI, and Canara Bank's emails confirm each payment.
 
@@ -41,7 +41,7 @@ Run the tests with `npm test` (Node 20+).
 
 ### 3. Gmail script
 
-1. Go to [script.google.com](https://script.google.com) and create a **New project** called `Amma Khata`.
+1. Go to [script.google.com](https://script.google.com) and create a **New project** called `Lekka`.
 2. Under **Project Settings**, tick **Show "appsscript.json"**. Then replace its contents with `apps-script/appsscript.json`.
 3. Replace `Code.gs` with `apps-script/Code.gs`. Then add a script file named `canara` and paste in `apps-script/canara.gs`.
 4. Under **Project Settings → Script Properties**, add:

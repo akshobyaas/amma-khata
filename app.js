@@ -36,7 +36,7 @@ function setupView(store, role, done) {
     const input = h('input', { type: 'password', id: 'key', autocomplete: 'off', required: true });
     root.replaceChildren(
       h('header', { class: 'band' }, h('div', { class: 'band-top' },
-        h('span', { class: 'band-label' }, 'Amma Khata'), langToggle(lang, l => { lang = l; saveLang(l); draw(); }))),
+        h('span', { class: 'band-label' }, 'Lekka · ಲೆಕ್ಕ'), langToggle(lang, l => { lang = l; saveLang(l); draw(); }))),
       h('form', { class: 'setup', onsubmit: async e => {
         e.preventDefault();
         try { await store.bindDevice(role, input.value.trim()); saveLang(lang); history.replaceState(null, '', location.pathname); done(); }
