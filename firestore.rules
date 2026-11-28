@@ -13,9 +13,10 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isOwner());
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role in ['amma', 'owner']
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 40))
         && request.resource.data.key == get(/databases/$(database)/documents/config/setup).data[request.resource.data.role + 'Key'];
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'lang']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'lang', 'label']);
     }
 
     match /expenses/{id} {

@@ -237,7 +237,7 @@ function realIo_() {
               fcm_options: { link: prop_('APP_URL') }
             }
           } });
-        } catch (e) { console.warn('Push failed for ' + role + ': ' + e); }
+        } catch (e) { console.warn('Push failed for ' + (d.label || role) + ' (' + d.id + '): ' + e); }
       });
     }
   };
@@ -278,7 +278,7 @@ function testPush() {
   var io = realIo_();
   var devices = io.list('devices');
   console.log('Devices found: ' + devices.length);
-  devices.forEach(function (d) { console.log(d.role + ' · notification token: ' + (d.fcmToken ? 'yes' : 'NO — reminders not turned on')); });
+  devices.forEach(function (d) { console.log((d.label || 'unnamed phone') + ' (' + d.role + ') · notification token: ' + (d.fcmToken ? 'yes' : 'NO — reminders not turned on') + ' · id ' + d.id); });
   io.notify('owner', { en: 'Test from Lekka', kn: 'ಪರೀಕ್ಷೆ' });
   io.notify('amma', { en: 'Test from Lekka', kn: 'ಪರೀಕ್ಷೆ' });
 }
