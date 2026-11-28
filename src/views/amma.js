@@ -2,7 +2,7 @@ import { h, langToggle, shortDate } from '../dom.js';
 import { t } from '../i18n.js';
 import { balance, unpaid } from '../ledger.js';
 import { inr, payPlan, parseAmount } from '../format.js';
-import { historyList } from './shared.js';
+import { historyList, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
 
 // Opens regular WhatsApp (not WhatsApp Business) on Android; elsewhere falls back to wa.me.
@@ -76,14 +76,10 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     for (const id of [...picked]) if (!open.some(e => e.id === id) || busy.has(id)) picked.delete(id);
     const pickedTotal = open.filter(e => picked.has(e.id)).reduce((s, e) => s + e.amount, 0);
 
-    const band = h('header', { class: 'band' },
-      h('div', { class: 'band-top' },
-        h('span', { class: 'band-label' }, due > 0 ? t('balance', lang) : due < 0 ? t('credit', lang) : t('allClear', lang)),
-        langToggle(lang, setLang)),
-      h('div', { class: 'figure' }, inr(Math.abs(due))));
+    const band = coverBand(lang, due, open, langToggle(lang, setLang));
 
     const rows = open.length
-      ? open.map(e => {
+      ? datedRows(open, lang, e => {
           const isBusy = busy.has(e.id);
           const box = h('input', { type: 'checkbox', id: 'x-' + e.id, checked: picked.has(e.id), disabled: isBusy || !!waiting,
             onchange: ev => { ev.target.checked ? picked.add(e.id) : picked.delete(e.id); render(); } });
@@ -91,7 +87,7 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
             h('label', { for: 'x-' + e.id },
               h('span', { class: 'cell' }, box, h('span', { class: 'tick', 'aria-hidden': 'true' })),
               h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
-                h('span', { class: 'meta' }, isBusy ? t('statusWaiting', lang) : shortDate(e.date, lang))),
+                isBusy ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
               h('span', { class: 'amt' }, inr(e.amount))));
         })
       : [h('li', { class: 'empty' }, t('allClear', lang))];
@@ -116,13 +112,17 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
           h('button', { type: 'button', class: 'btn-quiet', onclick: () => store.cancelPayment(waiting.id) }, t('didntPay', lang))));
     } else {
       const allAmt = Math.max(due, 0);
-      bar = [
-        h('button', { type: 'button', class: 'btn btn-pay', disabled: pickedTotal === 0,
-          onclick: () => pay({ kind: 'selected', ids: [...picked] }) }, t('paySelected', lang) + ' ' + inr(pickedTotal)),
-        h('div', { class: 'quiet-row' },
-          h('button', { type: 'button', class: 'btn-quiet', disabled: allAmt === 0, onclick: () => pay({ kind: 'all' }) }, t('payAll', lang) + ' ' + inr(allAmt)),
-          h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))
-      ];
+      bar = pickedTotal > 0
+        ? [h('button', { type: 'button', class: 'btn btn-pay', onclick: () => pay({ kind: 'selected', ids: [...picked] }) },
+             t('paySelected', lang) + ' ' + inr(pickedTotal)),
+           h('div', { class: 'quiet-row' },
+             h('button', { type: 'button', class: 'btn-quiet', onclick: () => { picked.clear(); render(); } }, t('clear', lang)),
+             h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))]
+        : [h('button', { type: 'button', class: 'btn btn-pay', disabled: allAmt === 0, onclick: () => pay({ kind: 'all' }) },
+             t('payAll', lang) + ' ' + inr(allAmt)),
+           allAmt > 0 ? h('p', { class: 'note', style: 'text-align:center;margin:8px 0 0' }, t('orTick', lang)) : null,
+           h('div', { class: 'quiet-row' },
+             h('button', { type: 'button', class: 'btn-quiet', onclick: () => otherAmountSheet(lang) }, t('otherAmount', lang)))];
     }
 
     root.replaceChildren(

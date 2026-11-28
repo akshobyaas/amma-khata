@@ -2,7 +2,7 @@ import { h, langToggle, shortDate } from '../dom.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
 import { inr, todayIST, parseAmount } from '../format.js';
-import { historyList, pickList, sheet } from './shared.js';
+import { historyList, pickList, sheet, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
 import { qrPng } from '../qr.js';
 
@@ -126,25 +126,23 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     const busy = new Set(data.payments.filter(p => p.status === 'waiting').flatMap(p => p.expenseIds));
 
     const alerts = toCheck.map(p => h('div', { class: 'alert' },
-      h('span', {}, h('strong', {}, inr(p.amount)), ' · ',
-        t(p.status === 'needs_check' || isStale(p, now) ? 'needsChecking' : 'statusWaiting', lang)),
+      h('span', {},
+        h('strong', { style: 'display:block;font-size:20px' }, inr(p.amount)),
+        h('span', { class: 'meta', style: 'display:block' }, t(p.status === 'needs_check' || isStale(p, now) ? 'needsChecking' : 'statusWaiting', lang)),
+        p.payerName ? h('span', { class: 'meta', style: 'display:block' }, p.payerName) : null),
       h('button', { type: 'button', class: 'btn-quiet', style: 'flex:0 0 auto', onclick: () => checkSheet(p, lang) }, t('check', lang))));
 
-    const rows = open.length ? open.map(e => h('li', { class: 'row' + (busy.has(e.id) ? ' is-waiting' : '') },
+    const rows = open.length ? datedRows(open, lang, e => h('li', { class: 'row' + (busy.has(e.id) ? ' is-waiting' : '') },
       canEdit(e, data.payments)
         ? h('button', { type: 'button', class: 'icon-btn row-actions', 'aria-label': t('edit', lang) + ' ' + e.item, onclick: () => editSheet(e, lang) }, '✎')
         : h('span', { class: 'badge', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
-        h('span', { class: 'meta' }, busy.has(e.id) ? t('statusWaiting', lang) : shortDate(e.date, lang))),
+        busy.has(e.id) ? h('span', { class: 'meta' }, t('statusWaiting', lang)) : null),
       h('span', { class: 'amt' }, inr(e.amount))))
       : [h('li', { class: 'empty' }, t('allClear', lang))];
 
     root.replaceChildren(
-      h('header', { class: 'band' },
-        h('div', { class: 'band-top' },
-          h('span', { class: 'band-label' }, due >= 0 ? t('balance', lang) : t('credit', lang)),
-          langToggle(lang, setLang)),
-        h('div', { class: 'figure small' }, inr(Math.abs(due)))),
+      coverBand(lang, due, open, langToggle(lang, setLang), true),
       notice,
       h('main', {},
         alerts,

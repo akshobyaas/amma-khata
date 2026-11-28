@@ -21,3 +21,8 @@ export function shortDate(iso, lang) {
   const d = new Date(iso + 'T00:00:00');
   return d.toLocaleDateString(lang === 'kn' ? 'kn-IN' : 'en-IN', { day: 'numeric', month: 'short' });
 }
+
+export function longDate(iso, lang) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString(lang === 'kn' ? 'kn-IN' : 'en-IN', { day: 'numeric', month: 'long' });
+}
