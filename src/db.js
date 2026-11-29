@@ -7,7 +7,7 @@ export async function createStore(firebaseConfig) {
   const { getAuth, signInAnonymously, onAuthStateChanged } = await import(`${base}/firebase-auth.js`);
   const fs = await import(`${base}/firebase-firestore.js`);
   const { initializeFirestore, persistentLocalCache, collection, doc, getDoc, setDoc, addDoc,
-          updateDoc, deleteDoc, onSnapshot, writeBatch } = fs;
+          updateDoc, deleteDoc, onSnapshot, writeBatch, query, orderBy, limit } = fs;
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -52,6 +52,14 @@ export async function createStore(firebaseConfig) {
       }, () => cb({}));
     },
     saveName(key, kn) { return setDoc(doc(db, 'names', key), { kn }); },
+    // Activity log: never blocks the app if a write fails.
+    log(action, detail = {}) {
+      return addDoc(collection(db, 'logs'), { by: uid, at: now(), action, detail }).catch(() => {});
+    },
+    watchLogs(cb) {
+      return onSnapshot(query(collection(db, 'logs'), orderBy('at', 'desc'), limit(80)),
+        s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+    },
     watchDevices(cb) {
       return onSnapshot(collection(db, 'devices'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
     },

@@ -51,6 +51,16 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt']));
     }
 
+    // Activity log: each phone may only add its own entries; only the owner can read them; nobody edits them.
+    match /logs/{id} {
+      allow read: if isOwner();
+      allow create: if isDevice()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.action is string && request.resource.data.action.size() <= 20
+        && request.resource.data.detail is map
+        && request.resource.data.keys().hasOnly(['by', 'at', 'action', 'detail']);
+    }
+
     // Written only by the Gmail script (service account bypasses these rules).
     match /config/{d} { allow read, write: if false; }
     match /refs/{r} { allow read, write: if false; }

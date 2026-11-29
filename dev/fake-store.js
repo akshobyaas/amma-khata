@@ -1,6 +1,7 @@
 // In-memory store with the same API as src/db.js, for previewing screens without Firebase.
 export function createFakeStore({ role = 'amma', expenses = [], payments = [] } = {}) {
-  const state = { expenses: structuredClone(expenses), payments: structuredClone(payments), names: {},
+  const logCbs = [];
+  const state = { expenses: structuredClone(expenses), payments: structuredClone(payments), names: {}, logs: [{ id: 'l0', by: 'u-amma', at: Date.parse('2026-11-29T15:50:00Z'), action: 'open', detail: {} }, { id: 'l1', by: 'u-amma', at: Date.parse('2026-11-29T15:51:00Z'), action: 'pay', detail: { kind: 'all', amount: 5210, items: 9 } }, { id: 'l2', by: 'u-amma', at: Date.parse('2026-11-29T15:52:00Z'), action: 'share', detail: { amount: 5210, result: 'closed' } }],
     devices: [{ id: 'u-owner', role: 'owner', label: "Akshobya's phone", fcmToken: 'x' }, { id: 'u-amma', role: 'amma', label: "Amma's phone", fcmToken: null }] };
   const subs = new Set();
   let n = 100;
@@ -13,6 +14,8 @@ export function createFakeStore({ role = 'amma', expenses = [], payments = [] } 
     async bindDevice() {}, async saveToken() {}, async setLang() {},
     watchNames(cb) { queueMicrotask(() => cb({ ...state.names })); return () => {}; },
     async saveName(k, kn) { state.names[k] = kn; },
+    log(action, detail = {}) { state.logs.unshift({ id: 'l' + Math.random(), by: this.uid, at: Date.now(), action, detail }); logCbs.forEach(f => f(structuredClone(state.logs))); },
+    watchLogs(cb) { logCbs.push(cb); queueMicrotask(() => cb(structuredClone(state.logs))); return () => {}; },
     watchDevices(cb) { queueMicrotask(() => cb(structuredClone(state.devices))); return () => {}; },
     async removeDevice(id) { state.devices = state.devices.filter(d => d.id !== id); },
     watch(cb) { subs.add(cb); queueMicrotask(() => cb(structuredClone(state))); return () => subs.delete(cb); },
