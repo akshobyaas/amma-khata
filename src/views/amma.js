@@ -39,11 +39,19 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     render();
   });
 
+  const log = (action, detail) => { try { store.log && store.log(action, detail); } catch {} };
+  let lastOpen = 0;
+  const logOpen = () => { if (Date.now() - lastOpen > 10 * 60e3) { lastOpen = Date.now(); log('open'); } };
+  logOpen();
+  const onVisible = () => { if (document.visibilityState === 'visible') logOpen(); };
+  document.addEventListener('visibilitychange', onVisible);
+
   let paying = false;
   async function pay(choice) {
     const plan = payPlan(choice, data.expenses, data.payments);
     if (!(plan.amount > 0) || paying) return;
     paying = true;
+    log('pay', { kind: choice.kind, amount: plan.amount, items: plan.expenseIds.length });
     try { await store.startPayment(plan); } finally { paying = false; }
     picked.clear();
     // No auto-open: GPay blocks link payments to personal UPI IDs. The waiting panel shows how to pay.
@@ -100,6 +108,7 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
       key = 'wait';
       const amt = waiting.amount;
       const copyBtn = h('button', { type: 'button', class: 'btn-quiet', onclick: async () => {
+        log('copy', { amount: amt });
         try { await navigator.clipboard.writeText(String(amt)); copyBtn.textContent = '✓ ' + t('copied', lang); } catch {}
       } }, t('copyAmount', lang));
       const qrBox = h('div', { class: 'qr-box' });
@@ -107,8 +116,10 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         const blob = await qrPng(upiLink({ ...payee, amount: amt, note: 'Lekka' }), amt);
         const file = new File([blob], 'lekka-' + amt + '.png', { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], text: 'Lekka · ' + inr(amt) }); } catch {}
+          try { await navigator.share({ files: [file], text: 'Lekka · ' + inr(amt) }); log('share', { amount: amt, result: 'shared' }); }
+          catch { log('share', { amount: amt, result: 'closed' }); }
         } else {
+          log('share', { amount: amt, result: 'shown' });
           const url = URL.createObjectURL(blob);
           qrBox.replaceChildren(h('img', { src: url, alt: 'QR ' + inr(amt), class: 'qr-img' }),
             h('a', { class: 'btn btn-line', href: url, download: 'lekka-' + amt + '.png', style: 'display:flex;align-items:center;justify-content:center;text-decoration:none' }, t('saveQr', lang)));
@@ -118,13 +129,13 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         h('h2', {}, t('sendTo', lang) + ' ' + inr(amt)),
         h('p', {}, h('span', { class: 'dot', 'aria-hidden': 'true' }), t('qrAmmaHint', lang)),
         shareBtn, qrBox,
-        h('details', { class: 'more-ways' }, h('summary', {}, t('moreWays', lang)),
+        h('details', { class: 'more-ways', ontoggle: ev => { if (ev.target.open) log('otherWays'); } }, h('summary', {}, t('moreWays', lang)),
           h('div', { class: 'quiet-row' },
-            h('a', { class: 'btn-quiet', href: whatsAppLink(payee, 'Lekka · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
+            h('a', { class: 'btn-quiet', onclick: () => log('whatsapp'), href: whatsAppLink(payee, 'Lekka · ' + inr(amt) + ' · ' + payee.pa) }, t('openWhatsApp', lang)),
             copyBtn,
-            h('button', { type: 'button', class: 'btn-quiet', onclick: () => openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })) }, t('tryUpi', lang)))),
+            h('button', { type: 'button', class: 'btn-quiet', onclick: () => { log('tryUpi'); openLink(upiLink({ ...payee, amount: amt, note: 'Lekka' })); } }, t('tryUpi', lang)))),
         h('div', { class: 'quiet-row' },
-          h('button', { type: 'button', class: 'btn-quiet', onclick: () => store.cancelPayment(waiting.id) }, t('didntPay', lang))));
+          h('button', { type: 'button', class: 'btn-quiet', onclick: () => { log('didntPay', { amount: amt }); store.cancelPayment(waiting.id); } }, t('didntPay', lang))));
     } else if (pickedTotal > 0) {
       key = 'sel';
       bar = [h('button', { type: 'button', class: 'btn btn-pay', onclick: () => pay({ kind: 'selected', ids: [...picked] }) },
@@ -160,7 +171,7 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     const { lang, due, open, waiting, busy } = st;
     document.documentElement.lang = lang;
 
-    const band = coverBand(lang, due, open, langToggle(lang, setLang));
+    const band = coverBand(lang, due, open, langToggle(lang, to => { log('lang', { to }); setLang(to); }));
     const fig = band.querySelector('.figure');
     if (fig) countTo(fig, firstRender ? 0 : lastDue, Math.abs(due), n => inr(n));
     lastDue = Math.abs(due);
@@ -203,5 +214,5 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     firstRender = false;
   }
 
-  return () => { stop(); clearTimeout(flashTimer); };
+  return () => { stop(); clearTimeout(flashTimer); document.removeEventListener('visibilitychange', onVisible); };
 }

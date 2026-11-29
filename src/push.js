@@ -41,10 +41,12 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
       h('span', { class: 'spinner', 'aria-hidden': 'true' }), t('remindersTurningOn', getLang())));
     let p = Notification.permission;
     if (p === 'default') p = await Notification.requestPermission();
-    if (p !== 'granted') { say(t('remindersBlocked', getLang())); return; }
+    const log = (r) => { try { store.log && store.log('reminders', { result: r }); } catch {} };
+    if (p !== 'granted') { log('blocked'); say(t('remindersBlocked', getLang())); return; }
     try {
       const token = await register(store, vapidKey);
       if (!token) throw new Error('no token returned');
+      log('on');
       say('✓ ' + t('remindersOn', getLang()));
       setTimeout(() => {
         const msg = slot.firstElementChild;
@@ -54,6 +56,7 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
       }, 2500);
     } catch (e) {
       console.error(e);
+      log('failed');
       slot.replaceChildren(
         h('p', { class: 'error', role: 'alert', style: 'margin:12px 16px 4px' }, t('remindersFailed', getLang()) + ' ' + (e && e.message || e)),
         button());

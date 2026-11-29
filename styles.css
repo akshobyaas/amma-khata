@@ -229,3 +229,12 @@ dialog.closing::backdrop { animation: fade .26s ease-in reverse forwards; }
 @media (prefers-reduced-motion: reduce) { .summary-top .bar { animation: none; } }
 .sheet-actions { flex-wrap: wrap; }
 .sheet-actions .sheet-wide { flex: 1 0 100%; order: 3; padding: 6px 0 0; }
+
+/* Amma's activity log (owner screen) */
+.activity { margin: 0 16px; border: 1px solid var(--rule, #C9D6EA); border-radius: 16px; background: #fff; max-height: 360px; overflow-y: auto; }
+.activity .empty { padding: 16px; color: #5A6588; text-align: center; margin: 0; }
+.act-list { list-style: none; margin: 0; padding: 4px 0; }
+.act-day { position: sticky; top: 0; background: #F4F7FC; padding: 6px 14px; font-size: .8rem; font-weight: 600; color: #5A6588; text-transform: uppercase; letter-spacing: .04em; }
+.act { display: grid; grid-template-columns: 4.6rem 1fr; gap: 8px; padding: 8px 14px; border-top: 1px solid #EEF2F8; font-size: .95rem; }
+.act-time { color: #5A6588; font-variant-numeric: tabular-nums; }
+.act.bank .act-text { color: var(--paid, #1E7B4F); font-weight: 600; }

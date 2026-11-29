@@ -2,6 +2,7 @@ import { h, langToggle, shortDate } from '../dom.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
 import { inr, todayIST, parseAmount, fill } from '../format.js';
+import { timeline } from '../activity.js';
 import { kannadaName, nameKey, itemSuggestions, monthSummary, toCSV } from '../extras.js';
 import { historyList, pickList, sheet, datedRows, band as coverBand } from './shared.js';
 import { upiLink } from '../upi.js';
@@ -15,7 +16,28 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
   const stopData = store.watch(next => { data = next; render(); });
   const stopNames = store.watchNames ? store.watchNames(n => { names = n; }) : () => {};
   const stopDevices = store.watchDevices ? store.watchDevices(d => { devices = d; if (!firstRender) render(); }) : () => {};
-  const stop = () => { stopData(); stopNames(); stopDevices(); };
+  // Amma's activity lives in its own box, refilled in place so new events never disturb a form you're typing in.
+  let logs = [];
+  const actBox = h('div', { class: 'activity' });
+  const stopLogs = store.watchLogs ? store.watchLogs(l => { logs = l; fillActivity(); }) : () => {};
+  const stop = () => { stopData(); stopNames(); stopDevices(); stopLogs(); };
+
+  function fillActivity() {
+    const items = timeline(logs, data.payments, devices).slice(0, 60);
+    if (!items.length) { actBox.replaceChildren(h('p', { class: 'empty' }, 'Nothing yet. Amma\'s taps will show up here.')); return; }
+    const day = ms => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', weekday: 'short' }).format(ms);
+    const time = ms => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }).format(ms);
+    const today = day(Date.now()), yest = day(Date.now() - 864e5);
+    const out = []; let last = null;
+    for (const x of items) {
+      const d = day(x.at);
+      if (d !== last) { out.push(h('li', { class: 'act-day' }, d === today ? 'Today' : d === yest ? 'Yesterday' : d)); last = d; }
+      out.push(h('li', { class: 'act' + (x.bank ? ' bank' : '') },
+        h('span', { class: 'act-time' }, time(x.at)),
+        h('span', { class: 'act-text' }, x.text, devices.filter(v => v.role === 'amma').length > 1 && !x.bank ? h('span', { class: 'meta' }, ' · ' + x.who) : null)));
+    }
+    actBox.replaceChildren(h('ul', { class: 'act-list' }, out));
+  }
   const seen = new Set();
   let firstRender = true, lastDue = 0;
 
@@ -169,6 +191,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
   }
 
   function render() {
+    fillActivity();
     const lang = getLang();
     document.documentElement.lang = lang;
     const due = balance(data.expenses, data.payments);
@@ -212,6 +235,8 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
         h('ul', { class: 'ledger' }, rows),
         h('h2', { class: 'page-title' }, t('history', lang)),
         historyList(data.payments, lang, { showCancelled: true }),
+        h('h2', { class: 'page-title' }, "Amma's activity"),
+        actBox,
         h('h2', { class: 'page-title' }, t('thisMonth', lang)),
         summaryCard(lang),
         devices.length ? h('h2', { class: 'page-title' }, t('phones', lang)) : null,
