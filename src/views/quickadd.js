@@ -5,6 +5,7 @@ import { categorise, catKey } from '../categorise.js';
 import { CATEGORIES, money, findBankTwin } from '../spending.js';
 import { todayIST } from '../format.js';
 import { reducedMotion } from '../motion.js';
+import { icon, CAT_ICONS } from '../icons.js';
 
 let openNow = null;
 
@@ -18,9 +19,9 @@ export function openQuickAdd(store, { from = null, full = false } = {}) {
     enterkeyhint: 'done', 'aria-label': 'What and how much', autocapitalize: 'sentences' });
   const hint = h('p', { class: 'qa-hint' }, 'Type what it was and the amount');
   const save = h('button', { type: 'submit', class: 'btn btn-pay qa-save', disabled: true }, 'Add');
-  const close = h('button', { type: 'button', class: 'qa-close', 'aria-label': 'Close', onclick: () => done() }, '×');
+  const close = h('button', { type: 'button', class: 'qa-close', 'aria-label': 'Close', onclick: () => done() }, icon('x'));
   const form = h('form', { class: 'qa-card glass', onsubmit: e => { e.preventDefault(); submit(); } },
-    h('div', { class: 'qa-top' }, h('span', { class: 'qa-title' }, 'Add expense'), close),
+    h('div', { class: 'qa-top' }, h('span', { class: 'qa-title with-ic' }, icon('zap'), 'Add expense'), close),
     input, hint, save);
   const layer = h('div', { class: 'qa-layer' + (full ? ' full' : ''), onclick: e => { if (e.target === layer) done(); } }, form);
 
@@ -71,17 +72,17 @@ export function openQuickAdd(store, { from = null, full = false } = {}) {
 function toast(store, s) {
   document.querySelectorAll('.qa-toast').forEach(t => t.remove());
   const label = h('span', { class: 'qa-toast-text' }, `${s.name} · ${money(s.amount)} · ${s.category || 'To tag'}${s.merged ? ' · matched bank payment' : ''}`);
-  const chips = h('div', { class: 'qa-chips' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip' + (c === s.category ? ' on' : ''), onclick: async () => {
+  const chips = h('div', { class: 'qa-chips' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip' + (c === s.category ? ' on' : ''), 'data-cat': c, onclick: async () => {
     await store.updateSpend(s.id, { category: c });
     if (store.learnCat) store.learnCat(catKey(s.name), c);
     s.category = c; label.textContent = `${s.name} · ${money(s.amount)} · ${c}`;
-    chips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.textContent === c));
+    chips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
     restart();
-  } }, c)));
+  } }, icon(CAT_ICONS[c]), c)));
   // Undo removes a new entry; for one matched to a bank payment it only removes the name and category he gave it.
-  const undo = h('button', { type: 'button', class: 'qa-undo', onclick: async () => {
+  const undo = h('button', { type: 'button', class: 'qa-undo with-ic', onclick: async () => {
     if (s.merged) await store.updateSpend(s.id, { category: null }); else await store.deleteSpend({ id: s.id });
-    el.remove(); } }, 'Undo');
+    el.remove(); } }, icon('undo-2'), 'Undo');
   const el = h('div', { class: 'qa-toast glass', role: 'status' }, h('div', { class: 'qa-toast-row' }, label, undo), chips);
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('in'));

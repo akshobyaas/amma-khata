@@ -5,6 +5,7 @@ import { todayIST } from '../format.js';
 import { watchAll, dayLabel } from './data.js';
 import { entryRow } from './home.js';
 import { openSpendSheet } from './spend-sheet.js';
+import { icon } from '../icons.js';
 
 export function mount(el, ctx) {
   let data = null, q = '', filter = 'all';
@@ -13,7 +14,7 @@ export function mount(el, ctx) {
   const chipRow = h('div', { class: 'chips' });
   const sum = h('p', { class: 'running' });
   const list = h('div', { class: 'groups' });
-  el.replaceChildren(h('section', { class: 'screen' }, h('h1', { class: 'screen-title' }, 'Spends'), search, chipRow, sum, list));
+  el.replaceChildren(h('section', { class: 'screen' }, h('h1', { class: 'screen-title' }, 'Spends'), h('label', { class: 'search-wrap' }, icon('search'), search), chipRow, sum, list));
   const stop = watchAll(ctx.store, d => { data = d; draw(); });
 
   function chips() {

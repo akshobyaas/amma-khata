@@ -5,6 +5,7 @@ import { balance } from '../ledger.js';
 import { todayIST } from '../format.js';
 import { countTo } from '../motion.js';
 import { watchAll, colorOf, dayLabel } from './data.js';
+import { icon, CAT_ICONS } from '../icons.js';
 import { openSpendSheet } from './spend-sheet.js';
 
 export function mount(el, ctx) {
@@ -46,9 +47,9 @@ export function mount(el, ctx) {
       h('p', { class: 'hero-sub' }, m.count + (m.count === 1 ? ' entry' : ' entries') + ' this month'),
       h('div', { class: 'cards2' },
         h('button', { type: 'button', class: 'card glass stagger', onclick: () => ctx.go('amma') },
-          h('span', { class: 'card-label' }, 'Amma owes'), h('strong', { class: 'card-figure red' }, money(due))),
+          h('span', { class: 'card-label' }, icon('heart-handshake'), 'Amma owes'), h('strong', { class: 'card-figure red' }, money(due))),
         h('button', { type: 'button', class: 'card glass stagger' + (untagged.length ? ' attention' : ''), onclick: () => { sessionStorage.setItem('lekka-filter', 'untagged'); ctx.go('spends'); } },
-          h('span', { class: 'card-label' }, 'To tag'),
+          h('span', { class: 'card-label' }, icon('tag'), 'To tag'),
           h('strong', { class: 'card-figure' }, untagged.length ? String(untagged.length) : '✓'),
           untagged.length ? h('span', { class: 'meta' }, money(untagged.reduce((s, e) => s + e.amount, 0))) : null)),
       top.length ? h('div', { class: 'card glass split stagger' }, ring(m.byCategory, m.total),
@@ -63,7 +64,7 @@ export function mount(el, ctx) {
 
 export function entryRow(e, today, onclick, i = 0) {
   return h('li', { class: 'entry stagger', style: `--i:${Math.min(i, 12)}` }, h('button', { type: 'button', onclick },
-    h('i', { class: 'dot', style: 'background:' + colorOf(e.category) }),
+    h('span', { class: 'cat-tile', style: '--c:' + colorOf(e.category) }, icon(CAT_ICONS[e.category || 'To tag'] || 'tag')),
     h('span', { class: 'entry-what' }, h('span', { class: 'entry-name' }, e.name),
       h('span', { class: 'meta' }, [e.category || 'To tag', dayLabel(e.date, today), e.amma ? (e.ammaPaid ? 'Amma paid' : 'Amma pays') : null].filter(Boolean).join(' · '))),
     h('span', { class: 'entry-amt' }, money(e.amount))));

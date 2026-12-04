@@ -1,13 +1,14 @@
 // Akshobya's app: five tabs that slide into each other, a floating glass tab bar and a gold ＋.
 import { h } from '../dom.js';
 import { morph, slideDir } from '../motion.js';
+import { icon } from '../icons.js';
 
 export const TABS = [
-  { id: 'home', label: 'Home', icon: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { id: 'spends', label: 'Spends', icon: 'M4 6h16M4 12h16M4 18h10' },
-  { id: 'amma', label: 'Amma', icon: 'M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z' },
-  { id: 'bike', label: 'Bike', icon: 'M5.5 17.5a3 3 0 1 0 0-.01M18.5 17.5a3 3 0 1 0 0-.01M5.5 17.5 9 10h5l4.5 7.5M12 10l-2-4H7' },
-  { id: 'more', label: 'More', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
+  { id: 'home', label: 'Home', icon: 'house' },
+  { id: 'spends', label: 'Spends', icon: 'receipt-text' },
+  { id: 'amma', label: 'Amma', icon: 'heart-handshake' },
+  { id: 'bike', label: 'Bike', icon: 'motorbike' },
+  { id: 'more', label: 'More', icon: 'settings-2' },
 ];
 
 const loaders = {
@@ -18,14 +19,6 @@ const loaders = {
   more: () => import('./more.js'),
 };
 
-const svg = d => {
-  const ns = 'http://www.w3.org/2000/svg';
-  const s = document.createElementNS(ns, 'svg');
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(ns, 'path');
-  p.setAttribute('d', d); s.append(p);
-  return s;
-};
 
 export function tabFromHash(hash) {
   const id = String(hash || '').replace(/^#/, '');
@@ -39,11 +32,11 @@ export function mountShell(root, ctx) {
   const indicator = h('span', { class: 'tab-ind', 'aria-hidden': 'true' });
   const bar = h('nav', { class: 'tabbar glass-bar vt-tabbar', 'aria-label': 'Sections' }, indicator,
     TABS.map(t => {
-      const b = h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => go(t.id) }, svg(t.icon), h('span', {}, t.label));
+      const b = h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => go(t.id) }, icon(t.icon), h('span', {}, t.label));
       buttons.set(t.id, b);
       return b;
     }));
-  const fab = h('button', { type: 'button', class: 'fab vt-fab', 'aria-label': 'Add expense', onclick: () => ctx.quickAdd && ctx.quickAdd({ from: fab }) }, '＋');
+  const fab = h('button', { type: 'button', class: 'fab vt-fab', 'aria-label': 'Add expense', onclick: () => ctx.quickAdd && ctx.quickAdd({ from: fab }) }, icon('plus'));
   root.replaceChildren(view, fab, bar);
 
   let current = null, unmount = null, token = 0;
