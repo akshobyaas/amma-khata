@@ -76,6 +76,8 @@ async function start() {
   const device = await store.myDevice();
   if (!device) return message(t('notSetUp', storedLang('kn')) + ' / ' + t('notSetUp', 'en'));
 
+  const { resolveTheme, savedTheme, applyTheme } = await import('./src/theme.js');
+  applyTheme(resolveTheme(device.role, savedTheme()), device.role);
   let lang = storedLang(device.role === 'amma' ? 'kn' : 'en');
   let unmount = null;
   const notice = h('div', { id: 'notice' });
@@ -88,8 +90,8 @@ async function start() {
     if (unmount) unmount();
     if (device.role === 'amma') unmount = mountAmma(root, ctx);
     else {
-      const { mountOwner } = await import('./src/views/owner.js');
-      unmount = mountOwner(root, ctx);
+      const { mountShell } = await import('./src/views/shell.js');
+      unmount = mountShell(root, ctx);
     }
   }
   await mount();

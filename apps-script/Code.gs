@@ -1,5 +1,5 @@
 // Lekka — Gmail script. Runs in Akshobya's Google account, free.
-// Needs canara.gs (copy of src/canara.js) in the same project.
+// Needs canara.gs (copy of src/canara.js) and categorise.gs (copy of src/categorise.js) in the same project.
 //
 // Script Properties (Project Settings → Script Properties):
 //   PROJECT_ID   Firebase project id
@@ -22,7 +22,7 @@ function inr(n) {
 }
 
 // Reads Firestore only when there is a new Canara email, so the free read quota lasts.
-function runCheck(io, names, startMs) {
+function runCheck(io, names, startMs, debitStartMs) {
   var last = Math.max(io.getLast() || 0, startMs || 0);
   var msgs = io.messages().filter(function (m) { return m.time > last; })
     .sort(function (a, b) { return a.time - b.time; });
@@ -30,7 +30,7 @@ function runCheck(io, names, startMs) {
   var newLast = last, blocked = false;
   msgs.forEach(function (m) {
     try {
-      checkOne_(io, m, names);
+      checkOne_(io, m, names, debitStartMs || 0);
       if (!blocked) newLast = m.time;
     } catch (e) {
       blocked = true; // keep LAST before this email so the next run retries it
@@ -40,7 +40,9 @@ function runCheck(io, names, startMs) {
   if (newLast > last) io.setLast(newLast);
 }
 
-function checkOne_(io, m, names) {
+function checkOne_(io, m, names, debitStartMs) {
+  var d = parseCanaraDebit(m.body);
+  if (d) { if (m.time >= debitStartMs) checkDebit_(io, d); return; }
   var c = parseCanara(m.body);
   if (!c || !isAmma(c.payer, names)) return;
   if (io.hasRef(c.upiRef)) return;
@@ -63,6 +65,27 @@ function checkOne_(io, m, names) {
       upiRef: c.upiRef, payerName: c.payer, createdAt: now, resolvedAt: null } }]);
     io.notify('owner', { en: inr(c.amount) + ' from ' + c.payer + ' needs checking', kn: c.payer + ' ಇಂದ ' + inr(c.amount) + ' ಪರಿಶೀಲಿಸಬೇಕು' });
   }
+}
+
+// His own payment: a new spend (auto-categorised), or the bank reference on one he already typed in.
+function checkDebit_(io, d) {
+  var r = matchDebit(d, io.spendsWithAmount(d.amount));
+  if (r.action === 'skip') return;
+  if (r.action === 'attach') { io.commit([{ col: 'spends', id: r.id, op: 'update', data: { ref: d.ref } }]); return; }
+  var learned = {};
+  io.list('cats').forEach(function (c) { learned[c.id] = c.category; });
+  io.commit([{ col: 'spends', id: io.newId(), op: 'create', data: {
+    name: d.payee, amount: d.amount, date: d.date, category: categorise(d.payee, learned), source: 'canara',
+    ref: d.ref, amma: false, expenseId: null, createdAt: io.now() } }]);
+}
+
+// 9 pm: one nudge if any of his payments still need a category.
+function runTagReminder(io) {
+  var open = io.listWhere('spends', 'category', null);
+  if (!open.length) return;
+  var sum = open.reduce(function (s, x) { return s + Math.round(x.amount * 100); }, 0) / 100;
+  io.notify('owner', { en: open.length + (open.length === 1 ? ' payment' : ' payments') + ' to tag · ' + inr(sum),
+    kn: open.length + ' ಪಾವತಿ ವರ್ಗ ಹಾಕಬೇಕು · ' + inr(sum) });
 }
 
 function pageUrl(base, col, token) {
@@ -195,7 +218,7 @@ function realIo_() {
     newId: function () { return Utilities.getUuid().replace(/-/g, '').slice(0, 20); },
     messages: function () {
       var out = [];
-      GmailApp.search('from:canarabank@canarabank.com CREDITED in:anywhere newer_than:3d').forEach(function (t) {
+      GmailApp.search('from:canarabank@canarabank.com (CREDITED OR DEBITED) in:anywhere newer_than:3d').forEach(function (t) {
         t.getMessages().forEach(function (m) { out.push({ body: m.getPlainBody(), time: m.getDate().getTime() }); });
       });
       return out;
@@ -230,6 +253,7 @@ function realIo_() {
       });
     },
     paymentsWithAmount: function (amount) { return this.listWhere('payments', 'amount', amount); },
+    spendsWithAmount: function (amount) { return this.listWhere('spends', 'amount', amount); },
     commit: function (writes) {
       api_(base + ':commit', 'post', { writes: writes.map(function (w) {
         var name = docsBase_() + '/' + w.col + '/' + w.id;
@@ -270,7 +294,7 @@ function names_() { return prop_('AMMA_NAMES').split(',').map(function (s) { ret
 function checkCanara() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return;
-  try { runCheck(realIo_(), names_(), Number(props_().getProperty('START_MS') || 0)); }
+  try { runCheck(realIo_(), names_(), Number(props_().getProperty('START_MS') || 0), Number(props_().getProperty('DEBIT_START_MS') || Date.now())); }
   finally { lock.releaseLock(); }
 }
 function markStale() {
@@ -279,16 +303,20 @@ function markStale() {
   try { runStale(realIo_()); } finally { lock.releaseLock(); }
 }
 function nightly() { runNightly(realIo_()); }
+function tagReminder() { runTagReminder(realIo_()); }
 function morning() { runMorning(realIo_()); }
 
 // Run once from the editor. Safe to run again: it replaces the old triggers.
 function setup() {
   if (!props_().getProperty('START_MS')) props_().setProperty('START_MS', String(Date.now()));
+  // His own payments are logged from the moment this runs, not from old emails.
+  if (!props_().getProperty('DEBIT_START_MS')) props_().setProperty('DEBIT_START_MS', String(Date.now()));
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('checkCanara').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('markStale').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('nightly').timeBased().atHour(23).nearMinute(0).everyDays(1).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('morning').timeBased().atHour(8).nearMinute(0).everyDays(1).inTimezone('Asia/Kolkata').create();
+  ScriptApp.newTrigger('tagReminder').timeBased().atHour(21).nearMinute(0).everyDays(1).inTimezone('Asia/Kolkata').create();
   accessToken_(); // fails now, not at 11 pm, if the key is wrong
   console.log('Set up. Checking Canara emails every 5 minutes.');
 }

@@ -18,6 +18,7 @@ function whatsAppLink(payee, text) {
 
 // Amma's screen: balance, the unpaid page of the khata, and the pay bar.
 export function mountAmma(root, { store, payee, getLang, setLang, notice = null, openLink = url => { location.href = url; } }) {
+  document.body.classList.add('no-blur');
   const picked = new Set();
   let data = { expenses: [], payments: [] };
   let seenConfirmed = null;   // ids of confirmed payments already known, to flash new ones once

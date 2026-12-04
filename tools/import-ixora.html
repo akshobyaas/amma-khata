@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move Ixora into Lekka</title>
+<link rel="stylesheet" href="../styles.css">
+<style>body{padding:20px;max-width:560px;margin:0 auto} pre{white-space:pre-wrap;font-size:14px;color:var(--ink-soft)} .ok{color:var(--paid)} .bad{color:var(--red)}</style>
+</head>
+<body>
+<h1 class="screen-title">Move Ixora into Lekka</h1>
+<p class="meta">Open this on the laptop where Lekka is set up as yours. Pick <b>ixora.json</b> (from the Lekka folder's <code>data/</code>). Nothing is written until you press Import, and running it twice never adds anything twice.</p>
+<p><input type="file" id="file" accept=".json,application/json"></p>
+<div id="out"></div>
+<script type="module">
+import { firebaseConfig } from '../firebase-config.js';
+import { createStore } from '../src/db.js';
+import { mapIxora } from '../src/ixora-map.js';
+import { money } from '../src/spending.js';
+
+const out = document.getElementById('out');
+const say = (html) => { out.innerHTML = html; };
+const store = await createStore(firebaseConfig);
+const me = await store.myDevice();
+if (!me || me.role !== 'owner') say('<p class="bad">This browser is not set up as your Lekka. Open Lekka here with #setup-owner first.</p>');
+
+document.getElementById('file').addEventListener('change', async (ev) => {
+  const d = JSON.parse(await ev.target.files[0].text());
+  const { spends, skipped, expectedTotal } = mapIxora(d.transactions, d.refunds || []);
+  const counted = spends.filter(s => !s.parentIxoraId).reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100;
+  const match = Math.round(counted * 100) === Math.round(expectedTotal * 100);
+  say(`<pre>${spends.length} rows to bring over (${spends.filter(s => s.parentIxoraId).length} are items inside orders)
+Skipped: ${skipped.map(s => s.id + ' (' + s.reason + ')').join(', ') || 'none'}
+Ixora total: ${money(expectedTotal)}
+Lekka total after the move: ${money(counted)}</pre>
+<p class="${match ? 'ok' : 'bad'}">${match ? '✓ Totals match' : '✗ Totals do not match — do not import'}</p>
+${match ? '<button id="go" class="btn btn-pay">Import</button>' : ''}`);
+  if (!match) return;
+  document.getElementById('go').onclick = async () => {
+    const existing = await new Promise(res => { const stop = store.watchSpends(s => { res(s); setTimeout(() => stop && stop(), 0); }); });
+    const have = new Map(existing.filter(s => s.ixoraId).map(s => [s.ixoraId, s.id]));
+    let added = 0;
+    for (const s of spends.filter(x => !x.parentIxoraId)) {
+      if (have.has(s.ixoraId)) continue;
+      const { parentIxoraId, ...data } = s;
+      have.set(s.ixoraId, await store.addSpend({ ...data, parentId: null })); added++;
+    }
+    for (const s of spends.filter(x => x.parentIxoraId)) {
+      if (have.has(s.ixoraId)) continue;
+      const { parentIxoraId, ...data } = s;
+      have.set(s.ixoraId, await store.addSpend({ ...data, parentId: have.get(parentIxoraId) || null })); added++;
+    }
+    say(`<p class="ok">✓ Done. ${added} added${added < spends.length ? ', ' + (spends.length - added) + ' were already there' : ''}. Open Lekka → Bike.</p>`);
+  };
+});
+</script>
+</body>
+</html>

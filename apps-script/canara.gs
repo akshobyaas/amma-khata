@@ -50,4 +50,27 @@ function matchCredit(credit, payments, seenRefs) {
   return { action: 'needs_check' };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseCanara: parseCanara, isAmma: isAmma, matchCredit: matchCredit };
+// Akshobya's own payments: "INR 50.00 has been DEBITED on 04/12/26 from your account XXX289 to VISHAKANTEGO
+// with UPI Ref No.:125733396269". The balance in the same email is deliberately not read.
+var DEBIT_RE = /INR\s+([\d,]+(?:\.\d+)?)\s+has been DEBITED on\s+(\d{2})\/(\d{2})\/(\d{2})\s+from your account\s+\S+\s+to\s+(.+?)\s+with UPI Ref No\.?\s*:?\s*(\d+)/;
+
+function parseCanaraDebit(body) {
+  var m = DEBIT_RE.exec(String(body).replace(/\s+/g, ' '));
+  if (!m) return null;
+  return { amount: Number(m[1].replace(/,/g, '')), date: '20' + m[4] + '-' + m[3] + '-' + m[2], payee: m[5].trim(), ref: m[6] };
+}
+
+// A debit he already typed in (quick add / by hand, same amount, that day or the day before) gets the
+// bank reference attached instead of becoming a second spend.
+function matchDebit(debit, spends) {
+  var cents = function (n) { return Math.round(Number(n) * 100); };
+  if (spends.some(function (s) { return s.ref === debit.ref; })) return { action: 'skip' };
+  var prev = new Date(Date.parse(debit.date + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+  var twin = spends.filter(function (s) {
+    return !s.ref && (s.source === 'quick' || s.source === 'manual') && cents(s.amount) === cents(debit.amount)
+      && (s.date === debit.date || s.date === prev);
+  }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (a.createdAt || 0) - (b.createdAt || 0); })[0];
+  return twin ? { action: 'attach', id: twin.id } : { action: 'new' };
+}
+
+if (typeof module !== 'undefined') module.exports = { parseCanaraDebit: parseCanaraDebit, matchDebit: matchDebit, parseCanara: parseCanara, isAmma: isAmma, matchCredit: matchCredit };

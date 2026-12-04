@@ -55,11 +55,13 @@ const cell = v => {
 };
 
 // Everything as one CSV: expenses then payments.
-export function toCSV(expenses, payments) {
+export function toCSV(expenses, payments, spends = []) {
   const rows = [['Type', 'Date', 'Item or payer', 'Amount', 'Status', 'Reference']];
   [...expenses].sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(e =>
     rows.push(['Expense', e.date, e.item, e.amount, e.paidBy ? 'Paid' : 'Unpaid', '']));
   [...payments].sort((a, b) => a.createdAt - b.createdAt).forEach(p =>
     rows.push(['Payment', istDay(p.createdAt), p.payerName || (p.method === 'cash' ? 'Cash' : 'Amma'), p.amount, p.status, p.upiRef || '']));
+  [...spends].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach(s =>
+    rows.push(['Spend', s.date || '', s.name, s.amount, s.category || 'To tag', s.ref || '']));
   return rows.map(r => r.map(cell).join(',')).join('\n') + '\n';
 }
