@@ -2,7 +2,8 @@
 // Rules (agreed with Akshobya): keep everything except refunds — refunds are folded into the amount,
 // fully refunded / cancelled orders and Ixora's marked duplicates are not brought over. Dates are never invented.
 const CAT = { 'Fuel': 'Bike-Fuel', 'Repairs': 'Bike-Service', 'Maintenance': 'Bike-Service', 'Accessories': 'Bike-Parts',
-  'Modification': 'Bike-Parts', 'Riding Gear': 'Riding gear', 'Insurance': 'Bike-Service', 'Documentation': 'Bike-Service', 'Other': 'Other' };
+  'Modification': 'Bike-Parts', 'Riding Gear': 'Riding gear', 'Insurance': 'Bike-Service', 'Documentation': 'Bike-Service',
+  'Other': 'Bike-Service' }; // everything in Ixora is a bike cost (its one "Other" row is the HRZ invoice)
 const COUNTED = new Set(['CONFIRMED_INCLUDED', 'CONFIRMED_NEW']);
 const paise = n => Math.round((Number(n) || 0) * 100);
 

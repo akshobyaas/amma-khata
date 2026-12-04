@@ -58,3 +58,8 @@ test('the real Ixora export maps to exactly Ixora\'s own net total (₹1,18,498.
   assert.equal(spends.filter(s => s.date === null).length, 9); // 12 undated in Ixora, 3 of them are the skipped duplicates and cancelled order
   assert.deepEqual(skipped.map(s => s.id).sort(), ['lg-bash', 'm-jacket', 'r95-5771']);
 });
+
+test('Ixora rows filed under "Other" stay bike costs', () => {
+  const { spends } = mapIxora([row({ id: 'hrz', expenditure: 'HRZ invoice', amount: 8498, date: null, category: 'Other' })], []);
+  assert.equal(spends[0].category, 'Bike-Service');
+});
