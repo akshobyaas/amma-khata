@@ -4,6 +4,7 @@ import { CATEGORIES, money } from '../spending.js';
 import { catKey } from '../categorise.js';
 import { kannadaName } from '../extras.js';
 import { closeSheet } from '../motion.js';
+import { icon, CAT_ICONS } from '../icons.js';
 
 function sheetShell(title, body) {
   const dlg = h('dialog', { class: 'gsheet' }, h('div', { class: 'gsheet-in' }, h('h2', {}, title), ...body));
@@ -33,9 +34,9 @@ export function openSpendSheet(entry, ctx, data) {
   const name = h('input', { type: 'text', value: spend.name || '' });
   const amount = h('input', { type: 'number', inputmode: 'decimal', step: '0.01', value: spend.amount });
   const date = h('input', { type: 'date', value: spend.date || '' });
-  const chips = h('div', { class: 'chips wrap' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip' + (c === category ? ' on' : ''), onclick: () => {
-    category = c; chips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.textContent === c)); bikeBox.hidden = !isBike();
-  } }, c)));
+  const chips = h('div', { class: 'chips wrap' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip' + (c === category ? ' on' : ''), 'data-cat': c, onclick: () => {
+    category = c; chips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.cat === c)); bikeBox.hidden = !isBike();
+  } }, icon(CAT_ICONS[c]), c)));
   const isBike = () => /^Bike|Riding/.test(category || '');
   const b = spend.bike || {};
   const litres = h('input', { type: 'number', inputmode: 'decimal', step: '0.01', value: b.litres ?? '', placeholder: 'Litres' });

@@ -14,6 +14,8 @@
   // Pick the theme before the first paint so dark mode never flashes white.
   try { var r = localStorage.getItem('lekka-role'), t = localStorage.getItem('lekka-theme');
     document.documentElement.dataset.theme = r === 'owner' ? (t === 'light' ? 'light' : 'dark') : 'light'; } catch (e) {}
+  // Android colours the bar under an installed app from the manifest, so his copy gets a black one.
+  try { if (localStorage.getItem('lekka-role') === 'owner') document.querySelector('link[rel=manifest]').href = 'manifest-owner.webmanifest'; } catch (e) {}
 </script>
 <link rel="stylesheet" href="styles.css">
 </head>
