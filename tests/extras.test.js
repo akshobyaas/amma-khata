@@ -31,3 +31,15 @@ test('toCSV writes one row per expense and payment, quoting commas and quotes', 
   assert.equal(lines[1], 'Expense,2026-11-13,"Rice, 5kg ""sona""",450,Unpaid,');
   assert.equal(lines[2], 'Payment,2026-11-14,A T SRIDHAR,450,confirmed,1327');
 });
+
+test('toCSV adds his own spends as Spend rows, with category in Status and ref', () => {
+  const csv = toCSV([], [], [
+    { name: 'Tea', amount: 40, date: '2026-12-04', category: 'Food', source: 'quick' },
+    { name: 'Kreato', amount: 11.52, date: '2026-12-04', category: null, source: 'canara', ref: '670472116034' },
+    { name: 'Fuel', amount: 908, date: null, category: 'Bike-Fuel', source: 'ixora' }]);
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.length, 4);
+  assert.ok(lines.includes('Spend,2026-12-04,Tea,40,Food,'));
+  assert.ok(lines.includes('Spend,2026-12-04,Kreato,11.52,To tag,670472116034'));
+  assert.ok(lines.includes('Spend,,Fuel,908,Bike-Fuel,'));
+});

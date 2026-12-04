@@ -8,14 +8,15 @@ function load() {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL('../src/canara.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(readFileSync(new URL('../apps-script/categorise.gs', import.meta.url), 'utf8'), ctx);
   vm.runInContext(readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8'), ctx);
   return ctx;
 }
 const body = (amt, payer, ref) => `An amount of INR ${amt} has been CREDITED on 16/11/26 to your account XXX289 from ${payer} with UPI Ref No.:${ref}. Total Available Balance INR 1.00.`;
 const NAMES = ['A T SRIDHAR', 'U A BHAVANTH'];
 
-function fakeIo({ expenses = [], payments = [], refs = [], messages = [], failOn = null }) {
-  const db = { expenses: structuredClone(expenses), payments: structuredClone(payments), refs: refs.map(id => ({ id })) };
+function fakeIo({ expenses = [], payments = [], refs = [], messages = [], failOn = null, spends = [], cats = [] }) {
+  const db = { expenses: structuredClone(expenses), payments: structuredClone(payments), refs: refs.map(id => ({ id })), spends: structuredClone(spends), cats: structuredClone(cats) };
   const sent = [];
   let last = 0;
   const io = {
@@ -24,6 +25,7 @@ function fakeIo({ expenses = [], payments = [], refs = [], messages = [], failOn
     messages: () => messages,
     getLast: () => last, setLast: ms => { last = ms; },
     hasRef(id) { io.reads++; return db.refs.some(r => r.id === id); },
+    spendsWithAmount(a) { const r = db.spends.filter(p => p.amount === a); io.reads += r.length || 1; return structuredClone(r); },
     paymentsWithAmount(a) { const r = db.payments.filter(p => p.amount === a); io.reads += r.length || 1; return structuredClone(r); },
     listWhere(col, field, value) { const r = db[col].filter(d => (d[field] ?? null) === value); io.reads += r.length || 1; return structuredClone(r); },
     list(col) { io.reads += db[col].length || 1; return structuredClone(db[col]); },
@@ -176,4 +178,56 @@ test('pageUrl encodes the page token', () => {
   const g = load();
   assert.equal(g.pageUrl('https://x/docs', 'expenses', 'a+b/c='), 'https://x/docs/expenses?pageSize=300&pageToken=a%2Bb%2Fc%3D');
   assert.equal(g.pageUrl('https://x/docs', 'expenses', ''), 'https://x/docs/expenses?pageSize=300');
+});
+
+const debit = (amt, payee, ref, date = '04/12/26') => `An amount of INR ${amt} has been DEBITED on ${date} from your account XXX289 to ${payee} with UPI Ref No.:${ref}. Total Available Balance INR 8,999.19.`;
+
+test('a new Canara debit becomes an untagged spend (or tagged when the payee is known)', () => {
+  const g = load();
+  const io = fakeIo({ cats: [{ id: 'vishakantego', category: 'Food' }], messages: [
+    { body: debit('50.00', 'VISHAKANTEGO', '125733396269'), time: 2_000_000_000 },
+    { body: debit('11.52', 'Kreato', '670472116034'), time: 2_000_000_100 }] });
+  g.runCheck(io, NAMES, 0);
+  const [a, b] = io.db.spends;
+  assert.equal(a.name, 'VISHAKANTEGO'); assert.equal(a.amount, 50); assert.equal(a.date, '2026-12-04');
+  assert.equal(a.category, 'Food'); assert.equal(a.source, 'canara'); assert.equal(a.ref, '125733396269');
+  assert.equal(b.category, null);
+  assert.ok(!JSON.stringify(io.db.spends).includes('8999'), 'balance never stored');
+  assert.equal(io.sent.length, 0, 'no notification per payment');
+});
+test('a debit he already quick-added gets the bank reference instead of a second spend', () => {
+  const g = load();
+  const io = fakeIo({ spends: [{ id: 'q1', name: 'Tea', amount: 40, date: '2026-12-04', source: 'quick', category: 'Food', ref: null }],
+    messages: [{ body: debit('40.00', 'TEA POINT', '777777777777'), time: 2_000_000_000 }] });
+  g.runCheck(io, NAMES, 0);
+  assert.equal(io.db.spends.length, 1);
+  assert.equal(io.db.spends[0].ref, '777777777777');
+  assert.equal(io.db.spends[0].name, 'Tea');
+});
+test('the same debit email read twice is stored once', () => {
+  const g = load();
+  const m = { body: debit('50.00', 'VISHAKANTEGO', '125733396269'), time: 2_000_000_000 };
+  const io = fakeIo({ messages: [m, m] });
+  g.runCheck(io, NAMES, 0); g.runCheck(io, NAMES, 0);
+  assert.equal(io.db.spends.length, 1);
+});
+test('debits from before the debit start time are left alone', () => {
+  const g = load();
+  const io = fakeIo({ messages: [{ body: debit('50.00', 'X SHOP', '1'), time: 1_000 }] });
+  g.runCheck(io, NAMES, 0, 5_000);
+  assert.equal(io.db.spends.length, 0);
+});
+test('evening reminder: one notification for untagged spends, silence when none', () => {
+  const g = load();
+  const io = fakeIo({ spends: [{ id: 'a', amount: 50, category: null }, { id: 'b', amount: 11.52, category: null }, { id: 'c', amount: 9, category: 'Food' }] });
+  g.runTagReminder(io);
+  assert.deepEqual(io.sent, [{ role: 'owner', en: '2 payments to tag · ₹61.52' }]);
+  const quiet = fakeIo({ spends: [{ id: 'c', amount: 9, category: 'Food' }] });
+  g.runTagReminder(quiet);
+  assert.equal(quiet.sent.length, 0);
+});
+test('the script copy of the categoriser matches the app one', () => {
+  const app = readFileSync(new URL('../src/categorise.js', import.meta.url), 'utf8').replace(/^export .*$/m, '').trim();
+  const gs = readFileSync(new URL('../apps-script/categorise.gs', import.meta.url), 'utf8').trim();
+  assert.equal(gs, app);
 });

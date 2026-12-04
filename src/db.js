@@ -1,3 +1,5 @@
+import { planAmmaToggle } from './link.js';
+import { todayIST } from './format.js';
 // Firestore-backed store. The views only use this API, so tests can swap in a fake store.
 const V = '10.14.1';
 const base = `https://www.gstatic.com/firebasejs/${V}`;
@@ -64,6 +66,46 @@ export async function createStore(firebaseConfig) {
       return onSnapshot(collection(db, 'devices'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
     },
     removeDevice(id) { return deleteDoc(doc(db, 'devices', id)); },
+
+    // Akshobya's own spending (owner-only) and the categories he has taught it.
+    watchSpends(cb) {
+      return onSnapshot(collection(db, 'spends'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
+    },
+    async addSpend(data) {
+      const r = await addDoc(collection(db, 'spends'), { category: null, amma: false, expenseId: null, createdAt: now(), ...data });
+      return r.id;
+    },
+    updateSpend(id, patch) { return updateDoc(doc(db, 'spends', id), patch); },
+    // Deleting a spend also takes its unpaid Amma item off her list; a paid one stays.
+    async deleteSpend(spend, expense = null) {
+      const b = writeBatch(db);
+      b.delete(doc(db, 'spends', spend.id));
+      if (spend.expenseId && expense && !expense.paidBy) b.delete(doc(db, 'expenses', spend.expenseId));
+      await b.commit();
+    },
+    watchCats(cb) {
+      return onSnapshot(collection(db, 'cats'), s => {
+        const out = {}; s.docs.forEach(d => { out[d.id] = d.data().category; }); cb(out);
+      }, () => cb({}));
+    },
+    learnCat(key, category) { return setDoc(doc(db, 'cats', key), { category }); },
+    // "Amma pays back" switch. Returns the plan's action; 'refuse' carries a reason.
+    async setAmma(spend, expense, on, itemKn = null) {
+      const plan = planAmmaToggle(spend, expense, on);
+      const b = writeBatch(db);
+      if (plan.action === 'create') {
+        const ref = doc(collection(db, 'expenses'));
+        b.set(ref, { item: spend.name, itemKn, amount: spend.amount, date: spend.date || todayIST(), createdAt: now(), notifiedAt: null, paidBy: null });
+        b.update(doc(db, 'spends', spend.id), { amma: true, expenseId: ref.id });
+      } else if (plan.action === 'delete') {
+        b.delete(doc(db, 'expenses', spend.expenseId));
+        b.update(doc(db, 'spends', spend.id), { amma: false, expenseId: null });
+      } else if (plan.action === 'unlink') {
+        b.update(doc(db, 'spends', spend.id), { amma: false, expenseId: null });
+      } else return plan;
+      await b.commit();
+      return plan;
+    },
     updateExpense(id, patch) { return updateDoc(doc(db, 'expenses', id), patch); },
     deleteExpense(id) { return deleteDoc(doc(db, 'expenses', id)); },
 

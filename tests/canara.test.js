@@ -87,3 +87,28 @@ test('isAmma accepts a name cut short on either side (8+ letters)', () => {
   assert.equal(isAmma('A T S', four), false);
   assert.equal(isAmma('DEEPIKA G K', four), false);
 });
+
+const reqDebit = ctx.module.exports;
+const DEBIT1 = 'Dear Customer, Thanking you for banking with Canara Bank. An amount of INR 50.00 has been DEBITED on 04/12/26 from your account XXX289 to VISHAKANTEGO with UPI Ref No.:125733396269. Total Available Balance INR 8,999.19.To report fraud & stop further debit transaction, Call : 18001030.';
+const DEBIT2 = 'An amount of INR 11.52 has been DEBITED on 04/12/26 from your account XXX289 to Kreato with UPI Ref No.:670472116034. Total Available Balance INR 8,987.67.To report fraud';
+
+test('parseCanaraDebit reads amount, date, payee and UPI ref — never the balance', () => {
+  assert.deepEqual(plain(reqDebit.parseCanaraDebit(DEBIT1)), { amount: 50, date: '2026-12-04', payee: 'VISHAKANTEGO', ref: '125733396269' });
+  assert.deepEqual(plain(reqDebit.parseCanaraDebit(DEBIT2)), { amount: 11.52, date: '2026-12-04', payee: 'Kreato', ref: '670472116034' });
+  assert.ok(!JSON.stringify(reqDebit.parseCanaraDebit(DEBIT1)).includes('8999'));
+});
+test('credit emails are not debits, and debits are not credits', () => {
+  assert.equal(reqDebit.parseCanaraDebit('An amount of INR 820.00 has been CREDITED on 02/11/26 to your account XXX289 from A T SRIDHAR with UPI Ref No.:123456789012.'), null);
+  assert.equal(reqDebit.parseCanaraCredit ? null : reqDebit.parseCanara(DEBIT1), null);
+});
+
+test('matchDebit: same ref skips, a matching quick add is attached, otherwise new', () => {
+  const d = { amount: 40, date: '2026-12-04', payee: 'TEA STALL', ref: '999' };
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'a', amount: 40, ref: '999', source: 'canara', date: '2026-12-04' }])), { action: 'skip' });
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'q', amount: 40, ref: null, source: 'quick', date: '2026-12-04' }])), { action: 'attach', id: 'q' });
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'q', amount: 40, ref: null, source: 'quick', date: '2026-12-03' }])), { action: 'attach', id: 'q' });
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'q', amount: 40, ref: null, source: 'quick', date: '2026-12-01' }])), { action: 'new' });
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'q', amount: 41, ref: null, source: 'quick', date: '2026-12-04' }])), { action: 'new' });
+  assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'i', amount: 40, ref: null, source: 'ixora', date: '2026-12-04' }])), { action: 'new' });
+  assert.deepEqual(plain(reqDebit.matchDebit({ ...d, amount: 11.52 }, [{ id: 'q', amount: 11.52, source: 'manual', date: '2026-12-04' }])), { action: 'attach', id: 'q' });
+});

@@ -43,3 +43,19 @@ export function closeSheet(dlg) {
 export function animateCancel(dlg) {
   dlg.addEventListener('cancel', e => { e.preventDefault(); closeSheet(dlg); });
 }
+
+// Which way a screen slides when moving between tabs.
+export function slideDir(from, to) {
+  return to > from ? 'left' : to < from ? 'right' : 'none';
+}
+
+// Runs a DOM update as a smooth "morph" (View Transitions) where the browser supports it,
+// and straight away otherwise or when the phone asks for reduced motion.
+export async function morph(update, { doc = globalThis.document, reduced = reducedMotion(), dir = null } = {}) {
+  if (reduced || !doc || typeof doc.startViewTransition !== 'function') { await update(); return; }
+  const root = doc.documentElement;
+  if (root && dir) root.dataset.slide = dir;
+  try { await doc.startViewTransition(() => update()).finished; }
+  catch { /* a skipped transition still ran the update */ }
+  finally { if (root && dir) delete root.dataset.slide; }
+}

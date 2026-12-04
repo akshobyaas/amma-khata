@@ -20,6 +20,10 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Akshobya's own spending and learned categories: his eyes only.
+    match /spends/{id} { allow read, write: if isOwner(); }
+    match /cats/{id} { allow read, write: if isOwner(); }
+
     // Saved Kannada names for items (owner's screen only; Amma reads the name stored on each item).
     match /names/{n} { allow read, write: if isOwner(); }
 
