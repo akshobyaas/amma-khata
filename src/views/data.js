@@ -13,11 +13,11 @@ export function watchAll(store, cb) {
   return () => stops.forEach(f => f && f());
 }
 
-// One colour per category, gold/red family first, for the ring and the dots.
+// One colour per category, amber/burgundy family first, for the ring and the dots.
 export const CAT_COLORS = {
-  'Bike-Fuel': '#D4A646', 'Bike-Service': '#B3122E', 'Bike-Parts': '#E07A2F', 'Riding gear': '#8C5A2B',
+  'Bike-Fuel': '#FFBA08', 'Bike-Service': '#A3122F', 'Bike-Parts': '#E07A2F', 'Riding gear': '#8C5A2B',
   'Food': '#E9C46A', 'Groceries': '#7FB069', 'Travel': '#4EA8DE', 'Shopping': '#C77DFF', 'Bills & recharge': '#90A4AE',
-  'Health': '#EF6F6C', 'College': '#5C7AEA', 'Fun': '#F28482', 'Other': '#8D8779', 'To tag': '#B8AE98',
+  'Health': '#EF6F6C', 'College': '#5C7AEA', 'Fun': '#F28482', 'Other': '#8D8A88', 'To tag': '#B5B1AF',
 };
 export const colorOf = c => CAT_COLORS[c ?? 'To tag'] || '#8D8779';
 
