@@ -1,6 +1,5 @@
 import { h, langToggle } from './src/dom.js';
 import { t } from './src/i18n.js';
-import { mountAmma } from './src/views/amma.js';
 import { detectDeviceName } from './src/device.js';
 
 const root = document.getElementById('app');
@@ -65,17 +64,35 @@ function setupView(store, role, done) {
   });
 }
 
+// A back tap should feel instant: this phone already knows it is his (saved at the last launch), so the
+// add box appears before Firebase connects, and a save made in that moment waits for the connection.
+async function earlyAddBox() {
+  let role = null, openAdd = false;
+  try { role = localStorage.getItem('lekka-role'); openAdd = localStorage.getItem('lekka-open-add') === '1'; } catch {}
+  const { launchMode } = await import('./src/launch.js');
+  if (launchMode(role, location.hash, openAdd) !== 'add-only') return null;
+  const [{ deferredStore }, { openQuickAdd }] = await Promise.all([import('./src/deferred-store.js'), import('./src/views/quickadd.js')]);
+  const d = deferredStore();
+  let exit = null, exitWanted = false;
+  root.replaceChildren();
+  openQuickAdd(d.store, { only: true, onExit: () => { history.replaceState(null, '', '#home'); if (exit) exit(); else exitWanted = true; } });
+  return { ready: d.ready, onExit: fn => { exit = fn; if (exitWanted) fn(); } };
+}
+
 async function start() {
+  const early = location.hash.startsWith('#setup-') ? null : await earlyAddBox();
   let loaded;
+  const dropEarly = () => document.querySelectorAll('.qa-layer, .qa-toast').forEach(n => n.remove());
   try { loaded = await loadStore(); }
-  catch (e) { message('Could not connect. Check the internet and reopen the app.'); console.error(e); return; }
-  if (!loaded) return;
+  catch (e) { dropEarly(); message('Could not connect. Check the internet and reopen the app.'); console.error(e); return; }
+  if (!loaded) { dropEarly(); return; }
   const { store, payee, vapidKey } = loaded;
 
   const setup = location.hash.match(/^#setup-(amma|owner)$/);
   if (setup) return setupView(store, setup[1], start);
 
   const device = await store.myDevice();
+  if (!device && early) { dropEarly(); try { localStorage.removeItem('lekka-role'); } catch {} }
   if (!device) return message(t('notSetUp', storedLang('kn')) + ' / ' + t('notSetUp', 'en'));
 
   const { resolveTheme, savedTheme, applyTheme } = await import('./src/theme.js');
@@ -93,6 +110,13 @@ async function start() {
   let openAdd = false;
   try { openAdd = localStorage.getItem('lekka-open-add') === '1'; } catch {}
   let addOnly = launchMode(device.role, location.hash, openAdd) === 'add-only';
+  if (early) {
+    addOnly = false;                       // the add box is already on screen
+    if (device.role !== 'owner') return location.reload(); // phone changed hands: start over normally
+    early.ready(store);
+    early.onExit(() => mount());
+    return;
+  }
 
   async function mount() {
     if (unmount) unmount();
@@ -104,7 +128,7 @@ async function start() {
       unmount = null;
       return;
     }
-    if (device.role === 'amma') unmount = mountAmma(root, ctx);
+    if (device.role === 'amma') { const { mountAmma } = await import('./src/views/amma.js'); unmount = mountAmma(root, ctx); }
     else {
       const { mountShell } = await import('./src/views/shell.js');
       unmount = mountShell(root, ctx);
