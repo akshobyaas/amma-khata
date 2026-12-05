@@ -64,7 +64,7 @@ export function mount(el, ctx) {
 
 export function entryRow(e, today, onclick, i = 0) {
   return h('li', { class: 'entry stagger', style: `--i:${Math.min(i, 12)}` }, h('button', { type: 'button', onclick },
-    h('span', { class: 'cat-tile', style: '--c:' + colorOf(e.category) }, icon(CAT_ICONS[e.category || 'To tag'] || 'tag')),
+    h('span', { class: 'cat-tile', style: '--c:' + colorOf(e.category) }, icon(CAT_ICONS[e.category || 'To tag'] || 'tag', null, 'duotone')),
     h('span', { class: 'entry-what' }, h('span', { class: 'entry-name' }, e.name),
       h('span', { class: 'meta' }, [e.category || 'To tag', dayLabel(e.date, today), e.amma ? (e.ammaPaid ? 'Amma paid' : 'Amma pays') : null].filter(Boolean).join(' · '))),
     h('span', { class: 'entry-amt' }, money(e.amount))));

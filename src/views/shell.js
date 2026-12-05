@@ -32,11 +32,11 @@ export function mountShell(root, ctx) {
   const indicator = h('span', { class: 'tab-ind', 'aria-hidden': 'true' });
   const bar = h('nav', { class: 'tabbar glass-bar vt-tabbar', 'aria-label': 'Sections' }, indicator,
     TABS.map(t => {
-      const b = h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => go(t.id) }, icon(t.icon), h('span', {}, t.label));
+      const b = h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => go(t.id) }, icon(t.icon), icon(t.icon, null, 'fill'), h('span', {}, t.label));
       buttons.set(t.id, b);
       return b;
     }));
-  const fab = h('button', { type: 'button', class: 'fab vt-fab', 'aria-label': 'Add expense', onclick: () => ctx.quickAdd && ctx.quickAdd({ from: fab }) }, icon('plus'));
+  const fab = h('button', { type: 'button', class: 'fab vt-fab', 'aria-label': 'Add expense', onclick: () => ctx.quickAdd && ctx.quickAdd({ from: fab }) }, icon('plus', null, 'bold'));
   root.replaceChildren(view, fab, bar);
 
   let current = null, unmount = null, token = 0;
