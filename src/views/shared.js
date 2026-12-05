@@ -1,4 +1,5 @@
 import { h, shortDate, longDate } from '../dom.js';
+import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { inr, groupByDate, fill } from '../format.js';
 import { animateCancel } from '../motion.js';
@@ -11,7 +12,7 @@ export function historyList(payments, lang, { showCancelled = false } = {}) {
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
   if (!list.length) return h('ul', { class: 'ledger history' }, h('li', { class: 'empty' }, t('noPayments', lang)));
   return h('ul', { class: 'ledger history' }, list.map(p => h('li', { class: 'row' },
-    h('span', { class: 'badge' + (p.status === 'confirmed' ? ' ok' : ''), 'aria-hidden': 'true' }, p.status === 'confirmed' ? '✓' : ''),
+    h('span', { class: 'badge' + (p.status === 'confirmed' ? ' ok' : ''), 'aria-hidden': 'true' }, p.status === 'confirmed' ? icon('check', null, 'bold') : ''),
     h('span', { class: 'what' },
       h('span', { class: 'name' }, shortDate(istDay(p.createdAt), lang)),
       h('span', { class: 'state ' + (p.status === 'needs_check' ? 'waiting' : p.status) },

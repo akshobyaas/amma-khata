@@ -33,7 +33,7 @@ export function mount(el, ctx) {
     h('div', { class: 'card glass stack' },
       h('div', { class: 'row-line' }, h('div', {}, h('strong', { class: 'with-ic' }, icon('zap'), 'Open on quick add'),
         h('span', { class: 'meta' }, 'Every launch opens the add box — handy for a back tap')), sw),
-      h('p', { class: 'meta' }, 'Back tap: Good Lock → RegiStar → Back-Tap action → open the Lekka "Add expense" shortcut (long-press the Lekka icon shows it). If only "open app" is offered, turn the switch above on.')),
+      h('p', { class: 'meta' }, 'Back tap: Good Lock → RegiStar → Back-Tap action → Open app → tap Lekka → Add expense. If Lekka shows no menu there, reinstall it from Chrome, or turn the switch above on.')),
     h('div', { class: 'card glass stack' },
       h('div', { class: 'row-line' }, h('div', {}, h('strong', { class: 'with-ic' }, icon('download'), 'Download everything'), h('span', { class: 'meta' }, 'Spends, Amma\'s items and payments as one CSV')),
         h('button', { type: 'button', class: 'btn btn-pay small', onclick: () => {

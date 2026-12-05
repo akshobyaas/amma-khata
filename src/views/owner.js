@@ -1,4 +1,5 @@
 import { h, langToggle, shortDate } from '../dom.js';
+import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
 import { inr, todayIST, parseAmount, fill } from '../format.js';
@@ -213,7 +214,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     const rows = open.length ? datedRows(open, lang, e => { const fresh = isNew(e.id); return h('li', { class: 'row' + (busy.has(e.id) ? ' is-waiting' : '') + (fresh ? ' enter' : ''),
         style: fresh ? '--i:' + (firstRender ? Math.min(i++, 10) : 0) : null },
       canEdit(e, data.payments)
-        ? h('button', { type: 'button', class: 'icon-btn row-actions', 'aria-label': t('edit', lang) + ' ' + e.item, onclick: () => editSheet(e, lang) }, '✎')
+        ? h('button', { type: 'button', class: 'icon-btn row-actions', 'aria-label': t('edit', lang) + ' ' + e.item, onclick: () => editSheet(e, lang) }, icon('pencil', null, 'bold'))
         : h('span', { class: 'badge', 'aria-hidden': 'true' }, '·'),
       h('span', { class: 'what' }, h('span', { class: 'name' }, e.item),
         busy.has(e.id) ? h('span', { class: 'meta' }, t('statusWaiting', lang))

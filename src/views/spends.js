@@ -42,7 +42,7 @@ export function mount(el, ctx) {
     list.replaceChildren(...(rows.length ? [...groups].map(([label, es]) => h('div', { class: 'group' },
       h('h3', { class: 'group-title' }, label, h('span', {}, money(totals(es).total))),
       h('ul', { class: 'entries' }, es.map(e => entryRow(e, today, () => openSpendSheet(e, ctx, data), i++)))))
-      : [h('p', { class: 'empty-big' }, filter === 'untagged' ? 'All tagged ✓' : 'Nothing here yet')]));
+      : [h('p', { class: 'empty-big' }, filter === 'untagged' ? h('span', { class: 'with-ic' }, icon('check-circle', null, 'fill'), 'All tagged') : 'Nothing here yet')]));
   }
   return stop;
 }

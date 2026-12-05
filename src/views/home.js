@@ -50,7 +50,7 @@ export function mount(el, ctx) {
           h('span', { class: 'card-label' }, icon('heart-handshake'), 'Amma owes'), h('strong', { class: 'card-figure red' }, money(due))),
         h('button', { type: 'button', class: 'card glass stagger' + (untagged.length ? ' attention' : ''), onclick: () => { sessionStorage.setItem('lekka-filter', 'untagged'); ctx.go('spends'); } },
           h('span', { class: 'card-label' }, icon('tag'), 'To tag'),
-          h('strong', { class: 'card-figure' }, untagged.length ? String(untagged.length) : '✓'),
+          h('strong', { class: 'card-figure' }, untagged.length ? String(untagged.length) : h('span', { class: 'all-done' }, icon('check-circle', null, 'fill'), 'All done')),
           untagged.length ? h('span', { class: 'meta' }, money(untagged.reduce((s, e) => s + e.amount, 0))) : null)),
       top.length ? h('div', { class: 'card glass split stagger' }, ring(m.byCategory, m.total),
         h('ul', { class: 'legend' }, top.map(([c, a]) => h('li', {}, h('i', { style: 'background:' + colorOf(c === 'To tag' ? null : c) }), h('span', {}, c), h('b', {}, money(a)))))) : null,
