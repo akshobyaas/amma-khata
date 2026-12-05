@@ -335,6 +335,7 @@ body.has-tabs:has(.tab-page[data-tab=amma]) .fab { transform: scale(0); pointer-
 .qa-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
   padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0); transition: background .26s var(--ease); }
 .qa-layer.in { background: rgba(0, 0, 0, .45); }
+.qa-layer.only { background: var(--page); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .qa-layer.full { align-items: flex-start; padding-top: calc(18vh + env(safe-area-inset-top)); }
 .qa-card { width: min(540px, 100%); padding: 18px 18px 16px; display: grid; gap: 10px; color: var(--ink);
   transform: scale(.2) translateY(40px); opacity: 0; transition: transform .34s cubic-bezier(.3, 1.3, .4, 1), opacity .2s; }

@@ -88,10 +88,7 @@ export function mountShell(root, ctx) {
   window.addEventListener('popstate', onHash);
   window.addEventListener('hashchange', onHash);
   show(tabFromHash(location.hash));
-  // Back tap: the "Add expense" app shortcut opens #add; or, if he turned it on, every fresh launch opens quick add.
-  let openAdd = false;
-  try { openAdd = localStorage.getItem('lekka-open-add') === '1'; } catch {}
-  if (location.hash === '#add' || (openAdd && !location.hash)) ctx.quickAdd({ full: true });
+  // A back-tap launch is handled before the shell mounts (app.js opens only the add box).
 
   return () => {
     window.removeEventListener('popstate', onHash);
