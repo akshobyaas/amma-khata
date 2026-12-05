@@ -50,11 +50,12 @@ export function openQuickAdd(store, { from = null, full = false, only = false, o
     if (!p) { form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); return; }
     const category = categorise(p.name, cats);
     const bike = p.litres || p.fullTank ? { litres: p.litres || null, fullTank: !!p.fullTank } : null;
-    save.disabled = true;
+    save.disabled = true; save.textContent = 'Saving…';
     const twin = findBankTwin(p, todayIST(), spends);
     let id;
     if (twin) { id = twin.id; await store.updateSpend(id, { name: p.name, category, bike }); }
     else id = await store.addSpend({ name: p.name, amount: p.amount, date: todayIST(), category, source: 'quick', bike });
+    save.textContent = 'Add';
     toast(store, { id, ...p, category, merged: !!twin });
     if (!only) { done(); return; }
     input.value = ''; preview();
