@@ -4,11 +4,12 @@ import { money } from '../spending.js';
 import { todayIST } from '../format.js';
 import { countTo } from '../motion.js';
 import { bikeStats, isBike } from '../bike.js';
-import { watchAll, colorOf } from './data.js';
+import { watchAll, loading, colorOf } from './data.js';
 import { entryRow } from './home.js';
 import { openSpendSheet } from './spend-sheet.js';
 
 export function mount(el, ctx) {
+  el.replaceChildren(loading());
   let shown = 0;
   const stop = watchAll(ctx.store, data => {
     const s = bikeStats(data.entries);

@@ -1,14 +1,26 @@
 // Everything his screens need, kept live: Amma's items and payments, his spends and learned categories.
+import { h } from '../dom.js';
 import { combine } from '../spending.js';
 import { categorise } from '../categorise.js';
 
+// Shown in a tab until its data has arrived.
+export function loading() {
+  return h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Loading…');
+}
+
 export function watchAll(store, cb) {
   const d = { expenses: [], payments: [], spends: [], cats: {} };
-  const emit = () => cb({ ...d, entries: combine(d.spends, d.expenses, name => categorise(name, d.cats)) });
+  // Draw only once every stream has answered, so Home never flashes ₹0 or "All done" while loading.
+  const waiting = new Set(['main', ...(store.watchSpends ? ['spends'] : []), ...(store.watchCats ? ['cats'] : [])]);
+  const emit = (from) => {
+    waiting.delete(from);
+    if (waiting.size) return;
+    cb({ ...d, entries: combine(d.spends, d.expenses, name => categorise(name, d.cats)) });
+  };
   const stops = [
-    store.watch(x => { d.expenses = x.expenses; d.payments = x.payments; emit(); }),
-    store.watchSpends ? store.watchSpends(s => { d.spends = s; emit(); }) : () => {},
-    store.watchCats ? store.watchCats(c => { d.cats = c; emit(); }) : () => {},
+    store.watch(x => { d.expenses = x.expenses; d.payments = x.payments; emit('main'); }),
+    store.watchSpends ? store.watchSpends(s => { d.spends = s; emit('spends'); }) : () => {},
+    store.watchCats ? store.watchCats(c => { d.cats = c; emit('cats'); }) : () => {},
   ];
   return () => stops.forEach(f => f && f());
 }
