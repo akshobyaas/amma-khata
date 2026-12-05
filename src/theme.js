@@ -1,8 +1,8 @@
-// Themes: black / white with golden amber and burgundy accents.
+// Themes: black / white with golden amber and strong red accents.
 // Amma always gets light; Akshobya can switch between dark and light.
 export const THEMES = {
-  dark:  { base: '#000000', text: '#FFFFFF', gold: '#FFBA08', red: '#6D001A' },
-  light: { base: '#FFFFFF', text: '#000000', gold: '#FFBA08', red: '#6D001A' },
+  dark:  { base: '#000000', text: '#FFFFFF', gold: '#FFBA08', red: '#C50022' },
+  light: { base: '#FFFFFF', text: '#000000', gold: '#FFBA08', red: '#C50022' },
 };
 
 const KEY = 'lekka-theme';

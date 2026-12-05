@@ -6,22 +6,22 @@
   background: var(--page);
   -webkit-text-size-adjust: 100%;
 }
-/* Palette: black #000000, white #FFFFFF, golden amber #FFBA08, burgundy #6D001A. */
-/* Light: white with amber and burgundy (Amma always; Akshobya by choice). */
+/* Palette: black #000000, white #FFFFFF, golden amber #FFBA08, strong red #C50022. */
+/* Light: white with amber and red (Amma always; Akshobya by choice). */
 :root, :root[data-theme=light] {
   --page: #FFFFFF; --surface: #FFFFFF; --tint: #F5F3F1; --glass: rgba(255, 255, 255, .84);
   --ink: #000000; --ink-soft: #5E5A57; --rule: #E9E5E2; --hair: rgba(255, 186, 8, .55);
-  --red: #6D001A; --gold: #FFBA08; --gold-text: #8F5E00; --gold-ink: #000000; --paid: #1E7B4F;
-  --band: #6D001A; --band-ink: #FFFFFF; --shadow: rgba(40, 0, 10, .12);
+  --red: #C50022; --gold: #FFBA08; --gold-text: #8F5E00; --gold-ink: #000000; --paid: #1E7B4F;
+  --band: #C50022; --band-ink: #FFFFFF; --shadow: rgba(40, 0, 10, .12);
   --kumkuma: var(--red); --arishina: var(--gold);
   color-scheme: light;
 }
-/* Dark: pitch black with white text. Burgundy #6D001A is too dark to read as text on black,
-   so text and figures use a lifted burgundy; fills keep the real #6D001A. */
+/* Dark: pitch black with white text. Small red text on black uses a slightly lifted red
+   so it stays readable; fills keep the real #C50022. */
 :root[data-theme=dark] {
   --page: #000000; --surface: #0D0B0B; --tint: #161213; --glass: rgba(18, 14, 15, .74);
   --ink: #FFFFFF; --ink-soft: #A39E9F; --rule: rgba(255, 255, 255, .12); --hair: rgba(255, 186, 8, .38);
-  --red: #E0476A; --burgundy: #6D001A; --gold: #FFBA08; --gold-text: #FFBA08; --gold-ink: #000000; --paid: #3FB27F;
+  --red: #E8183F; --red-fill: #C50022; --gold: #FFBA08; --gold-text: #FFBA08; --gold-ink: #000000; --paid: #3FB27F;
   --band: #000000; --band-ink: #FFFFFF; --shadow: rgba(0, 0, 0, .6);
   --kumkuma: var(--red); --arishina: var(--gold);
   color-scheme: dark;
