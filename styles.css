@@ -302,7 +302,11 @@ body.has-tabs .app { padding-bottom: 120px; }
   background: color-mix(in srgb, var(--gold) 18%, transparent); box-shadow: inset 0 0 0 1px var(--hair);
   transition: transform .42s cubic-bezier(.3, 1.35, .4, 1); }
 .tab { position: relative; background: none; border: 0; color: var(--ink-soft); display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 500; cursor: pointer; min-height: 54px; }
-.tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--ease); }
+.tab svg { width: 24px; height: 24px; grid-area: 1 / 1; transition: transform .25s var(--ease), opacity .2s var(--ease); }
+.tab span { grid-area: 2 / 1; }
+.tab .ic-fill { opacity: 0; }
+.tab[aria-current=page] .ic-regular { opacity: 0; }
+.tab[aria-current=page] .ic-fill { opacity: 1; }
 .tab[aria-current=page] { color: var(--gold-text); }
 .tab[aria-current=page] svg { transform: translateY(-1px) scale(1.08); }
 .tab:active svg { transform: scale(.9); }
@@ -438,23 +442,23 @@ dialog.gsheet { border: 0; padding: 0; margin: auto auto 0; width: min(560px, 10
 .switch::after { content: ''; position: absolute; inset: -8px -4px; }
 .order summary { min-height: 44px; align-items: center; }
 
-/* ── Icons (Lucide) ── */
+/* ── Icons (Phosphor) ── */
 .ic { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.18em; }
 .with-ic { display: inline-flex; align-items: center; gap: 8px; }
 .with-ic .ic { color: var(--gold-text); }
 .cat-tile { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); }
-.cat-tile .ic { width: 20px; height: 20px; }
+.cat-tile .ic { width: 22px; height: 22px; }
+[data-theme=light] .cat-tile { color: color-mix(in srgb, var(--c) 62%, #000); }
 .card-label { display: flex; align-items: center; gap: 7px; }
 .card-label .ic { width: 16px; height: 16px; color: var(--gold-text); }
 .search-wrap { position: relative; display: block; }
 .search-wrap .ic { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; color: var(--ink-soft); pointer-events: none; }
 .search-wrap .search { padding-left: 46px; }
 .fab { display: grid; place-items: center; }
-.fab .ic { width: 28px; height: 28px; stroke-width: 2.4; }
+.fab .ic { width: 28px; height: 28px; }
 .qa-close .ic { width: 24px; height: 24px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
 .chip .ic { width: 15px; height: 15px; }
 .seg button { display: inline-flex; align-items: center; gap: 6px; }
 .seg .ic { width: 16px; height: 16px; }
-.tab svg { stroke-width: 1.9; }
