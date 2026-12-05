@@ -88,8 +88,22 @@ async function start() {
     getLang: () => lang,
     setLang: l => { lang = l; saveLang(l); store.setLang(l).catch(() => {}); mount(); }
   };
+  // A back tap opens only the add box; its close button opens the full app.
+  const { launchMode } = await import('./src/launch.js');
+  let openAdd = false;
+  try { openAdd = localStorage.getItem('lekka-open-add') === '1'; } catch {}
+  let addOnly = launchMode(device.role, location.hash, openAdd) === 'add-only';
+
   async function mount() {
     if (unmount) unmount();
+    if (addOnly) {
+      addOnly = false;
+      root.replaceChildren();
+      const { openQuickAdd } = await import('./src/views/quickadd.js');
+      openQuickAdd(store, { only: true, onExit: () => { history.replaceState(null, '', '#home'); mount(); } });
+      unmount = null;
+      return;
+    }
     if (device.role === 'amma') unmount = mountAmma(root, ctx);
     else {
       const { mountShell } = await import('./src/views/shell.js');

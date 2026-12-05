@@ -9,7 +9,9 @@ import { icon, CAT_ICONS } from '../icons.js';
 
 let openNow = null;
 
-export function openQuickAdd(store, { from = null, full = false } = {}) {
+// only: launched by a back tap, so the add box is the whole screen. Saving clears it for the next one
+// (Back closes Lekka); the close button opens the full app through onExit.
+export function openQuickAdd(store, { from = null, full = false, only = false, onExit = null } = {}) {
   if (openNow) { openNow.focus(); return; }
   let cats = {}, spends = [];
   const stopCats = store.watchCats ? store.watchCats(c => { cats = c; preview(); }) : () => {};
@@ -19,11 +21,11 @@ export function openQuickAdd(store, { from = null, full = false } = {}) {
     enterkeyhint: 'done', 'aria-label': 'What and how much', autocapitalize: 'sentences' });
   const hint = h('p', { class: 'qa-hint' }, 'Type what it was and the amount');
   const save = h('button', { type: 'submit', class: 'btn btn-pay qa-save', disabled: true }, 'Add');
-  const close = h('button', { type: 'button', class: 'qa-close', 'aria-label': 'Close', onclick: () => done() }, icon('x'));
+  const close = h('button', { type: 'button', class: 'qa-close', 'aria-label': only ? 'Open Lekka' : 'Close', onclick: () => done(true) }, icon('x'));
   const form = h('form', { class: 'qa-card glass', onsubmit: e => { e.preventDefault(); submit(); } },
     h('div', { class: 'qa-top' }, h('span', { class: 'qa-title with-ic' }, icon('zap'), 'Add expense'), close),
     input, hint, save);
-  const layer = h('div', { class: 'qa-layer' + (full ? ' full' : ''), onclick: e => { if (e.target === layer) done(); } }, form);
+  const layer = h('div', { class: 'qa-layer' + (full || only ? ' full' : '') + (only ? ' only' : ''), onclick: e => { if (e.target === layer && !only) done(); } }, form);
 
   if (from && !full) {
     const r = from.getBoundingClientRect();
@@ -53,11 +55,16 @@ export function openQuickAdd(store, { from = null, full = false } = {}) {
     let id;
     if (twin) { id = twin.id; await store.updateSpend(id, { name: p.name, category, bike }); }
     else id = await store.addSpend({ name: p.name, amount: p.amount, date: todayIST(), category, source: 'quick', bike });
-    done();
     toast(store, { id, ...p, category, merged: !!twin });
+    if (!only) { done(); return; }
+    input.value = ''; preview();
+    hint.replaceChildren(h('span', { class: 'with-ic' }, icon('check-circle', null, 'fill'), 'Saved. Add another, or press Back.'));
+    hint.classList.add('ok');
+    input.focus();
   }
 
-  function done() {
+  function done(closing = false) {
+    if (only && closing) { stopCats(); stopSpends(); openNow = null; layer.remove(); if (onExit) onExit(); return; }
     stopCats(); stopSpends();
     openNow = null;
     layer.classList.remove('in');
