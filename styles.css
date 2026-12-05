@@ -6,21 +6,23 @@
   background: var(--page);
   -webkit-text-size-adjust: 100%;
 }
-/* Light: milk white with gold and red (Amma always; Akshobya by choice). */
+/* Palette: black #000000, white #FFFFFF, golden amber #FFBA08, burgundy #6D001A. */
+/* Light: white with amber and burgundy (Amma always; Akshobya by choice). */
 :root, :root[data-theme=light] {
-  --page: #FAF7F0; --surface: #FFFFFF; --tint: #F3EDE0; --glass: rgba(255, 253, 248, .82);
-  --ink: #0B0B0B; --ink-soft: #5E584C; --rule: #E4DCCB; --hair: rgba(212, 166, 70, .45);
-  --red: #B3122E; --gold: #D4A646; --gold-text: #8A6614; --gold-ink: #0B0B0B; --paid: #1E7B4F;
-  --band: #B3122E; --band-ink: #FAF7F0; --shadow: rgba(30, 20, 0, .14);
+  --page: #FFFFFF; --surface: #FFFFFF; --tint: #F5F3F1; --glass: rgba(255, 255, 255, .84);
+  --ink: #000000; --ink-soft: #5E5A57; --rule: #E9E5E2; --hair: rgba(255, 186, 8, .55);
+  --red: #6D001A; --gold: #FFBA08; --gold-text: #8F5E00; --gold-ink: #000000; --paid: #1E7B4F;
+  --band: #6D001A; --band-ink: #FFFFFF; --shadow: rgba(40, 0, 10, .12);
   --kumkuma: var(--red); --arishina: var(--gold);
   color-scheme: light;
 }
-/* Dark: pitch black with milk-white text, gold and red. */
+/* Dark: pitch black with white text. Burgundy #6D001A is too dark to read as text on black,
+   so text and figures use a lifted burgundy; fills keep the real #6D001A. */
 :root[data-theme=dark] {
-  --page: #000000; --surface: #0E0D0B; --tint: #15130F; --glass: rgba(20, 18, 14, .72);
-  --ink: #FAF7F0; --ink-soft: #A9A293; --rule: rgba(250, 247, 240, .12); --hair: rgba(212, 166, 70, .35);
-  --red: #D7263F; --gold: #D4A646; --gold-text: #D4A646; --gold-ink: #0B0B0B; --paid: #3FB27F;
-  --band: #000000; --band-ink: #FAF7F0; --shadow: rgba(0, 0, 0, .6);
+  --page: #000000; --surface: #0D0B0B; --tint: #161213; --glass: rgba(18, 14, 15, .74);
+  --ink: #FFFFFF; --ink-soft: #A39E9F; --rule: rgba(255, 255, 255, .12); --hair: rgba(255, 186, 8, .38);
+  --red: #E0476A; --burgundy: #6D001A; --gold: #FFBA08; --gold-text: #FFBA08; --gold-ink: #000000; --paid: #3FB27F;
+  --band: #000000; --band-ink: #FFFFFF; --shadow: rgba(0, 0, 0, .6);
   --kumkuma: var(--red); --arishina: var(--gold);
   color-scheme: dark;
 }
@@ -159,7 +161,7 @@ body { background: var(--page); color: var(--ink); }
 /* Buttons: soft press */
 .btn { border-radius: 16px; transition: transform .16s var(--ease), background-color .25s, box-shadow .25s, opacity .2s; }
 .btn:active:not(:disabled) { transform: scale(.97); }
-.btn-pay:not(:disabled) { box-shadow: 0 8px 18px rgba(212, 166, 70, .35); }
+.btn-pay:not(:disabled) { box-shadow: 0 8px 18px rgba(255, 186, 8, .35); }
 .btn-ink { box-shadow: 0 8px 18px var(--shadow); }
 .btn-quiet, .icon-btn { transition: opacity .15s, transform .15s var(--ease); }
 .btn-quiet:active, .icon-btn:active { opacity: .6; transform: scale(.97); }
@@ -312,7 +314,7 @@ body.has-tabs .app { padding-bottom: 120px; }
 .tab:active svg { transform: scale(.9); }
 .fab { position: fixed; z-index: 31; right: max(18px, calc(50% - 262px)); bottom: calc(92px + env(safe-area-inset-bottom));
   width: 58px; height: 58px; border-radius: 20px; border: 0; background: var(--gold); color: var(--gold-ink); font-size: 30px; line-height: 1;
-  box-shadow: 0 12px 28px rgba(212, 166, 70, .38), 0 0 0 1px rgba(255, 255, 255, .12) inset; cursor: pointer; transition: transform .2s var(--ease); }
+  box-shadow: 0 12px 28px rgba(255, 186, 8, .38), 0 0 0 1px rgba(255, 255, 255, .12) inset; cursor: pointer; transition: transform .2s var(--ease); }
 .fab:active { transform: scale(.92) rotate(90deg); }
 body.has-tabs .paybar { bottom: calc(88px + env(safe-area-inset-bottom)); }
 body.has-tabs:has(.tab-page[data-tab=amma]) .fab { transform: scale(0); pointer-events: none; }
@@ -450,6 +452,7 @@ dialog.gsheet { border: 0; padding: 0; margin: auto auto 0; width: min(560px, 10
   background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); }
 .cat-tile .ic { width: 22px; height: 22px; }
 [data-theme=light] .cat-tile { color: color-mix(in srgb, var(--c) 62%, #000); }
+[data-theme=dark] .cat-tile { color: color-mix(in srgb, var(--c) 72%, #fff); }
 .card-label { display: flex; align-items: center; gap: 7px; }
 .card-label .ic { width: 16px; height: 16px; color: var(--gold-text); }
 .search-wrap { position: relative; display: block; }

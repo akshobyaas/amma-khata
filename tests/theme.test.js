@@ -13,11 +13,18 @@ test('owner defaults to dark and keeps a valid saved choice', () => {
   assert.equal(resolveTheme('owner', 'pink'), 'dark');
 });
 
-test('palette: pitch black / milk white bases, same gold and red accents', () => {
+test('palette: black / white bases, golden amber and burgundy accents', () => {
   assert.equal(THEMES.dark.base, '#000000');
-  assert.equal(THEMES.light.base, '#FAF7F0');
+  assert.equal(THEMES.light.base, '#FFFFFF');
   for (const k of ['dark', 'light']) {
-    assert.equal(THEMES[k].gold, '#D4A646');
-    assert.equal(THEMES[k].red, '#B3122E');
+    assert.equal(THEMES[k].gold, '#FFBA08');
+    assert.equal(THEMES[k].red, '#6D001A');
   }
+});
+
+test('the stylesheet uses the new palette and none of the old one', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  for (const hex of ['#FFBA08', '#6D001A', '#FFFFFF', '#000000']) assert.ok(css.includes(hex), hex);
+  for (const old of ['#D4A646', '#B3122E', '#FAF7F0', '212, 166, 70']) assert.ok(!css.includes(old), old);
 });
