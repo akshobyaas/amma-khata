@@ -1,7 +1,7 @@
 :root {
   --margin: 52px;        /* left gutter, like a khata page */
   --amount-col: 104px;   /* right-hand amount column */
-  font-family: 'Inter Variable', 'Hind Mysuru', system-ui, sans-serif;
+  font-family: 'Anek Kannada Variable', system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
   -webkit-text-size-adjust: 100%;
@@ -36,7 +36,7 @@ button, input { font: inherit; color: inherit; }
 .band { background: var(--band); color: var(--band-ink); padding: 14px 20px 22px; }
 .band-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .band-label { font-size: 18px; font-weight: 500; opacity: .92; }
-.figure { font-family: 'Inter Variable', 'Hind Mysuru', sans-serif; letter-spacing: -0.025em; font-weight: 700; font-size: 56px; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.figure { font-family: 'Anek Kannada Variable', sans-serif; letter-spacing: -0.025em; font-weight: 700; font-size: 56px; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .figure.small { font-size: 34px; }
 .lang { display: inline-flex; border: 1.5px solid color-mix(in srgb, var(--band-ink) 70%, transparent); border-radius: 999px; overflow: hidden; }
 .lang button { background: none; border: 0; color: var(--band-ink); padding: 6px 14px; min-height: 40px; font-size: 16px; cursor: pointer; }
@@ -326,7 +326,7 @@ body.has-tabs .app { padding-bottom: 120px; }
 body.has-tabs .paybar { bottom: calc(88px + env(safe-area-inset-bottom)); }
 body.has-tabs:has(.tab-page[data-tab=amma]) .fab { transform: scale(0); pointer-events: none; }
 .screen { padding: 22px 18px 24px; }
-.screen-title { margin: 6px 2px 16px; font-family: 'Inter Variable', 'Hind Mysuru', sans-serif; letter-spacing: -0.025em; font-size: 30px; line-height: 1.1; }
+.screen-title { margin: 6px 2px 16px; font-family: 'Anek Kannada Variable', sans-serif; letter-spacing: -0.025em; font-size: 30px; line-height: 1.1; }
 @media (prefers-reduced-motion: reduce) { .tab-ind, .tab svg, .fab { transition: none; } }
 
 /* ── Quick add: a glass card that grows out of the ＋ ── */
@@ -361,7 +361,7 @@ body.has-tabs:has(.tab-page[data-tab=amma]) .fab { transform: scale(0); pointer-
 
 /* ── His screens: Home, Spends, More, edit sheet ── */
 .eyebrow { margin: 4px 2px 0; color: var(--ink-soft); font-size: 15px; letter-spacing: .02em; }
-.hero-figure { font-family: 'Inter Variable', 'Hind Mysuru', sans-serif; letter-spacing: -0.025em; font-weight: 700; font-size: 54px; line-height: 1.05; margin: 2px 0 0; font-variant-numeric: tabular-nums;
+.hero-figure { font-family: 'Anek Kannada Variable', sans-serif; letter-spacing: -0.025em; font-weight: 700; font-size: 54px; line-height: 1.05; margin: 2px 0 0; font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, var(--ink) 30%, color-mix(in srgb, var(--gold) 70%, var(--ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-sub { margin: 4px 2px 18px; color: var(--ink-soft); font-size: 15px; }
 .cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
