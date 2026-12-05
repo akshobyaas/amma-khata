@@ -4,11 +4,12 @@ import { totals, money } from '../spending.js';
 import { balance } from '../ledger.js';
 import { todayIST } from '../format.js';
 import { countTo } from '../motion.js';
-import { watchAll, colorOf, dayLabel } from './data.js';
+import { watchAll, loading, colorOf, dayLabel } from './data.js';
 import { icon, CAT_ICONS } from '../icons.js';
 import { openSpendSheet } from './spend-sheet.js';
 
 export function mount(el, ctx) {
+  el.replaceChildren(loading());
   let shown = 0, data = null;
   const stop = watchAll(ctx.store, d => { data = d; render(); });
 

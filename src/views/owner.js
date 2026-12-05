@@ -1,5 +1,6 @@
 import { h, langToggle, shortDate } from '../dom.js';
 import { icon } from '../icons.js';
+import { loading } from './data.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
 import { inr, todayIST, parseAmount, fill } from '../format.js';
@@ -14,6 +15,7 @@ import { countTo, closeSheet } from '../motion.js';
 export function mountOwner(root, { store, payee, getLang, setLang, notice = null }) {
   let data = { expenses: [], payments: [] };
   let names = {}, devices = [];
+  root.replaceChildren(loading());
   const stopData = store.watch(next => { data = next; render(); });
   const stopNames = store.watchNames ? store.watchNames(n => { names = n; }) : () => {};
   const stopDevices = store.watchDevices ? store.watchDevices(d => { devices = d; if (!firstRender) render(); }) : () => {};

@@ -221,6 +221,8 @@ dialog.closing::backdrop { animation: fade .26s ease-in reverse forwards; }
 
 /* Reminders: progress while registering, then fade away */
 .push-status { display: flex; align-items: center; gap: 10px; }
+.loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60vh; color: var(--ink-soft); font-size: 16px; }
+.loading .spinner { width: 22px; height: 22px; border-top-color: var(--gold); }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--ink); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .fade-out { transition: opacity .35s ease, transform .35s var(--ease); opacity: 0; transform: translateY(-6px); }

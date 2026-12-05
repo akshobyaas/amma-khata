@@ -16,11 +16,13 @@ function message(text) {
 }
 
 async function loadStore() {
-  const demo = params.get('demo');
+  // Demo data is for testing on this computer only; the live site ignores ?demo=.
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const demo = local ? params.get('demo') : null;
   if (demo) {
     const { createFakeStore } = await import('./dev/fake-store.js');
     const { demoData } = await import('./dev/demo-data.js');
-    return { store: createFakeStore({ role: demo, ...demoData() }), payee: { pa: '6366594660@upi', pn: 'AKSHOBYA A S', wa: '916366594660' } };
+    return { demo: true, store: createFakeStore({ role: demo, ...demoData() }), payee: { pa: '6366594660@upi', pn: 'AKSHOBYA A S', wa: '916366594660' } };
   }
   const cfg = await import('./firebase-config.js');
   // Keeps the app up to date without clearing the cache (see firebase-messaging-sw.js).
@@ -96,7 +98,7 @@ async function start() {
   }
   await mount();
 
-  if (vapidKey && !params.get('demo')) {
+  if (vapidKey && !loaded.demo) {
     const { offerPush } = await import('./src/push.js');
     offerPush(notice, store, vapidKey, () => lang, device);
   }

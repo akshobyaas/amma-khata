@@ -2,12 +2,13 @@
 import { h } from '../dom.js';
 import { CATEGORIES, totals, money } from '../spending.js';
 import { todayIST } from '../format.js';
-import { watchAll, dayLabel } from './data.js';
+import { watchAll, loading, dayLabel } from './data.js';
 import { entryRow } from './home.js';
 import { openSpendSheet } from './spend-sheet.js';
 import { icon } from '../icons.js';
 
 export function mount(el, ctx) {
+  el.replaceChildren(loading());
   let data = null, q = '', filter = 'all';
   try { const f = sessionStorage.getItem('lekka-filter'); if (f) { filter = f; sessionStorage.removeItem('lekka-filter'); } } catch {}
   const search = h('input', { type: 'search', class: 'search', placeholder: 'Search spends', oninput: e => { q = e.target.value.toLowerCase(); draw(); } });

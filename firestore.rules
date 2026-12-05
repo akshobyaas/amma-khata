@@ -16,7 +16,8 @@ service cloud.firestore {
         && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 40))
         && request.resource.data.key == get(/databases/$(database)/documents/config/setup).data[request.resource.data.role + 'Key'];
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'lang', 'label']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken', 'lang', 'label'])
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 40));
       allow delete: if isOwner();
     }
 
@@ -41,8 +42,8 @@ service cloud.firestore {
             && request.resource.data.status == 'waiting'
             && request.resource.data.method == 'upi'
             && request.resource.data.by == request.auth.uid
-            && request.resource.data.amount > 0
-            && request.resource.data.expenseIds is list
+            && request.resource.data.amount is number && request.resource.data.amount > 0
+            && request.resource.data.expenseIds is list && request.resource.data.expenseIds.size() <= 200
             && request.resource.data.upiRef == null
             && request.resource.data.payerName == null
             && request.resource.data.resolvedAt == null
@@ -61,7 +62,7 @@ service cloud.firestore {
       allow create: if isDevice()
         && request.resource.data.by == request.auth.uid
         && request.resource.data.action is string && request.resource.data.action.size() <= 20
-        && request.resource.data.detail is map
+        && request.resource.data.detail is map && request.resource.data.detail.size() <= 8
         && request.resource.data.keys().hasOnly(['by', 'at', 'action', 'detail']);
     }
 

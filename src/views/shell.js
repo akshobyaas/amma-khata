@@ -26,6 +26,16 @@ export function tabFromHash(hash) {
 }
 
 export function mountShell(root, ctx) {
+  // A save that the server refused (not one that is just waiting for signal) shows here.
+  if (ctx.store.onWriteError) ctx.store.onWriteError(e => {
+    console.error(e);
+    document.querySelectorAll('.save-error').forEach(t => t.remove());
+    const t = h('div', { class: 'qa-toast glass save-error in', role: 'alert' },
+      h('div', { class: 'qa-toast-row' }, h('span', { class: 'qa-toast-text' }, 'Couldn\'t save that change. Reopen Lekka and try again.'),
+        h('button', { type: 'button', class: 'qa-undo', onclick: () => t.remove() }, icon('x'))));
+    document.body.append(t);
+    setTimeout(() => t.remove(), 8000);
+  });
   document.body.classList.add('has-tabs');
   const view = h('main', { class: 'tab-view' });
   const buttons = new Map();

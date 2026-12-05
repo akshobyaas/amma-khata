@@ -15,6 +15,11 @@ export async function createStore(firebaseConfig) {
   const auth = getAuth(app);
   const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 
+  // His edits apply on the phone at once and upload when there is signal, so the screen never waits
+  // on the network (a petrol pump with no data used to freeze quick add). Real failures go to onWriteError.
+  let onWriteError = e => console.error('write failed', e);
+  const bg = (p) => { p.catch(e => onWriteError(e)); return Promise.resolve(); };
+
   const user = await new Promise((resolve, reject) => {
     const stop = onAuthStateChanged(auth, u => { if (u) { stop(); resolve(u); } });
     signInAnonymously(auth).catch(reject);
@@ -44,7 +49,7 @@ export async function createStore(firebaseConfig) {
     },
 
     addExpense({ item, amount, date, itemKn = null }) {
-      return addDoc(collection(db, 'expenses'), { item, itemKn, amount, date, createdAt: now(), notifiedAt: null, paidBy: null });
+      return bg(setDoc(doc(collection(db, 'expenses')), { item, itemKn, amount, date, createdAt: now(), notifiedAt: null, paidBy: null }));
     },
 
     // Owner only: saved Kannada names ({ 'petrol': 'ಪೆಟ್ರೋಲ್' }) and the list of set-up phones.
@@ -53,7 +58,7 @@ export async function createStore(firebaseConfig) {
         const out = {}; s.docs.forEach(d => { out[d.id] = d.data().kn; }); cb(out);
       }, () => cb({}));
     },
-    saveName(key, kn) { return setDoc(doc(db, 'names', key), { kn }); },
+    saveName(key, kn) { return bg(setDoc(doc(db, 'names', key), { kn })); },
     // Activity log: never blocks the app if a write fails.
     log(action, detail = {}) {
       return addDoc(collection(db, 'logs'), { by: uid, at: now(), action, detail }).catch(() => {});
@@ -72,23 +77,25 @@ export async function createStore(firebaseConfig) {
       return onSnapshot(collection(db, 'spends'), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
     },
     async addSpend(data) {
-      const r = await addDoc(collection(db, 'spends'), { category: null, amma: false, expenseId: null, createdAt: now(), ...data });
-      return r.id;
+      const ref = doc(collection(db, 'spends'));
+      bg(setDoc(ref, { category: null, amma: false, expenseId: null, createdAt: now(), ...data }));
+      return ref.id;
     },
-    updateSpend(id, patch) { return updateDoc(doc(db, 'spends', id), patch); },
+    updateSpend(id, patch) { return bg(updateDoc(doc(db, 'spends', id), patch)); },
+    onWriteError(fn) { onWriteError = fn; },
     // Deleting a spend also takes its unpaid Amma item off her list; a paid one stays.
     async deleteSpend(spend, expense = null) {
       const b = writeBatch(db);
       b.delete(doc(db, 'spends', spend.id));
       if (spend.expenseId && expense && !expense.paidBy) b.delete(doc(db, 'expenses', spend.expenseId));
-      await b.commit();
+      return bg(b.commit());
     },
     watchCats(cb) {
       return onSnapshot(collection(db, 'cats'), s => {
         const out = {}; s.docs.forEach(d => { out[d.id] = d.data().category; }); cb(out);
       }, () => cb({}));
     },
-    learnCat(key, category) { return setDoc(doc(db, 'cats', key), { category }); },
+    learnCat(key, category) { return bg(setDoc(doc(db, 'cats', key), { category })); },
     // "Amma pays back" switch. Returns the plan's action; 'refuse' carries a reason.
     async setAmma(spend, expense, on, itemKn = null) {
       const plan = planAmmaToggle(spend, expense, on);
@@ -103,11 +110,11 @@ export async function createStore(firebaseConfig) {
       } else if (plan.action === 'unlink') {
         b.update(doc(db, 'spends', spend.id), { amma: false, expenseId: null });
       } else return plan;
-      await b.commit();
+      bg(b.commit());
       return plan;
     },
-    updateExpense(id, patch) { return updateDoc(doc(db, 'expenses', id), patch); },
-    deleteExpense(id) { return deleteDoc(doc(db, 'expenses', id)); },
+    updateExpense(id, patch) { return bg(updateDoc(doc(db, 'expenses', id), patch)); },
+    deleteExpense(id) { return bg(deleteDoc(doc(db, 'expenses', id))); },
 
     async startPayment({ amount, expenseIds }) {
       const r = await addDoc(collection(db, 'payments'), {
