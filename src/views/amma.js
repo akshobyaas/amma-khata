@@ -1,4 +1,5 @@
 import { h, langToggle, shortDate } from '../dom.js';
+import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { balance, unpaid } from '../ledger.js';
 import { inr, payPlan, parseAmount } from '../format.js';
@@ -103,14 +104,14 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
     if (flash) {
       key = 'ok';
       bar = h('div', { class: 'status ok', role: 'status' },
-        h('span', { class: 'check', 'aria-hidden': 'true' }, '✓'),
+        h('span', { class: 'check', 'aria-hidden': 'true' }, icon('check', null, 'bold')),
         h('div', {}, h('h2', {}, t('confirmed', lang)), h('p', {}, inr(flash.amount))));
     } else if (waiting) {
       key = 'wait';
       const amt = waiting.amount;
       const copyBtn = h('button', { type: 'button', class: 'btn-quiet', onclick: async () => {
         log('copy', { amount: amt });
-        try { await navigator.clipboard.writeText(String(amt)); copyBtn.textContent = '✓ ' + t('copied', lang); } catch {}
+        try { await navigator.clipboard.writeText(String(amt)); copyBtn.replaceChildren(h('span', { class: 'with-ic' }, icon('check', null, 'bold'), t('copied', lang))); } catch {}
       } }, t('copyAmount', lang));
       const qrBox = h('div', { class: 'qr-box' });
       const shareBtn = h('button', { type: 'button', class: 'btn btn-pay', onclick: async () => {

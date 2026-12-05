@@ -445,6 +445,13 @@ dialog.gsheet { border: 0; padding: 0; margin: auto auto 0; width: min(560px, 10
 .order summary { min-height: 44px; align-items: center; }
 
 /* ── Icons (Phosphor) ── */
+.badge.ok .ic { width: 15px; height: 15px; }
+.status.ok .check .ic { width: 26px; height: 26px; }
+.icon-btn .ic { width: 20px; height: 20px; }
+.all-done { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; color: var(--paid); }
+.all-done .ic { width: 22px; height: 22px; }
+.empty-big .ic, .note.with-ic .ic { color: var(--paid); width: 22px; height: 22px; }
+.btn .with-ic .ic { width: 20px; height: 20px; }
 .ic { width: 1.1em; height: 1.1em; flex: none; vertical-align: -0.18em; }
 .with-ic { display: inline-flex; align-items: center; gap: 8px; }
 .with-ic .ic { color: var(--gold-text); }

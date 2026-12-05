@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -32,7 +33,7 @@ async function register(store, vapidKey) {
 
 // Shows "Turn on reminders" until this device has a token, and shows any problem on screen.
 export function offerPush(slot, store, vapidKey, getLang, device) {
-  const say = (text) => slot.replaceChildren(h('p', { class: 'note', role: 'status', style: 'margin:12px 16px 0' }, text));
+  const say = (...kids) => slot.replaceChildren(h('p', { class: 'note with-ic', role: 'status', style: 'margin:12px 16px 0' }, ...kids));
   if (!('Notification' in window) || !('serviceWorker' in navigator)) { say(t('remindersUnsupported', getLang())); return; }
 
   async function turnOn() {
@@ -47,7 +48,7 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
       const token = await register(store, vapidKey);
       if (!token) throw new Error('no token returned');
       log('on');
-      say('✓ ' + t('remindersOn', getLang()));
+      say(icon('check-circle', null, 'fill'), t('remindersOn', getLang()));
       setTimeout(() => {
         const msg = slot.firstElementChild;
         if (!msg) return;
@@ -63,7 +64,7 @@ export function offerPush(slot, store, vapidKey, getLang, device) {
     }
   }
   const button = () => h('button', { type: 'button', class: 'btn btn-line', style: 'margin:12px 16px 0;width:calc(100% - 32px)', onclick: turnOn },
-    '🔔 ' + t('allowNotifications', getLang()));
+    h('span', { class: 'with-ic' }, icon('bell', null, 'bold'), t('allowNotifications', getLang())));
 
   if (device && device.fcmToken && Notification.permission === 'granted') {
     register(store, vapidKey).catch(e => { console.error(e); slot.replaceChildren(button()); });
