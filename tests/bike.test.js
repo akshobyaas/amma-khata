@@ -44,3 +44,9 @@ test('monthly totals skip undated rows', () => {
   assert.equal(m['2026-09'], 847 + 1683);
   assert.equal(Object.values(m).reduce((a, b) => a + b, 0), 847 + 500 + 1683 + 1993.1 + 7400);
 });
+
+test('bike price per litre uses the full amount paid; the total uses his share', () => {
+  const s = bikeStats([{ id: 'f', name: 'Petrol', amount: 500, paid: 1000, category: 'Bike-Fuel', date: '2026-12-01', bike: { litres: 10 } }]);
+  assert.equal(s.total, 500);
+  assert.equal(s.avgPerLitre, 100);
+});

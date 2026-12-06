@@ -70,3 +70,17 @@ test('quick add after the bank email: the untagged Canara spend is reused, not d
   assert.equal(findBankTwin({ amount: 41 }, '2026-12-04', spends), null);
   assert.equal(findBankTwin({ amount: 40 }, '2026-12-07', spends), null);
 });
+
+test('combine uses the share as the entry amount and keeps the full bill', () => {
+  const spends = [
+    { id: 'a', name: 'Dinner', amount: 1200, share: 300, date: '2026-12-06', category: 'Food' },
+    { id: 'b', name: 'Tea', amount: 40, date: '2026-12-06', category: 'Food' },
+    { id: 'c', name: 'Odd', amount: 100, share: 150, date: '2026-12-06', category: 'Food' },
+  ];
+  const es = combine(spends, [], () => null);
+  const [a, b, c] = es;
+  assert.equal(a.amount, 300); assert.equal(a.paid, 1200);
+  assert.equal(b.amount, 40); assert.equal(b.paid, undefined);
+  assert.equal(c.amount, 100); assert.equal(c.paid, undefined); // a share not below the bill is ignored
+  assert.equal(totals(es, { month: '2026-12' }).total, 440);
+});
