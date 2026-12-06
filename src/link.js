@@ -7,3 +7,6 @@ export function planAmmaToggle(spend, expense, on) {
   if (expense.paidBy) return { action: 'refuse', reason: 'Already paid by Amma, so it stays on her list.' };
   return { action: 'delete' };
 }
+
+// What Amma is asked to pay back: his share when the bill was split, otherwise the whole spend.
+export const ammaAmount = s => (s.share > 0 && s.share < s.amount ? s.share : s.amount);

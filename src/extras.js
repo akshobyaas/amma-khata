@@ -55,13 +55,15 @@ const cell = v => {
 };
 
 // Everything as one CSV: expenses then payments.
+const split = s => s.share > 0 && s.share < s.amount;
+
 export function toCSV(expenses, payments, spends = []) {
-  const rows = [['Type', 'Date', 'Item or payer', 'Amount', 'Status', 'Reference']];
+  const rows = [['Type', 'Date', 'Item or payer', 'Amount', 'Status', 'Reference', 'Full amount']];
   [...expenses].sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(e =>
-    rows.push(['Expense', e.date, e.item, e.amount, e.paidBy ? 'Paid' : 'Unpaid', '']));
+    rows.push(['Expense', e.date, e.item, e.amount, e.paidBy ? 'Paid' : 'Unpaid', '', '']));
   [...payments].sort((a, b) => a.createdAt - b.createdAt).forEach(p =>
-    rows.push(['Payment', istDay(p.createdAt), p.payerName || (p.method === 'cash' ? 'Cash' : 'Amma'), p.amount, p.status, p.upiRef || '']));
+    rows.push(['Payment', istDay(p.createdAt), p.payerName || (p.method === 'cash' ? 'Cash' : 'Amma'), p.amount, p.status, p.upiRef || '', '']));
   [...spends].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach(s =>
-    rows.push(['Spend', s.date || '', s.name, s.amount, s.category || 'To tag', s.ref || '']));
+    rows.push(['Spend', s.date || '', s.name, split(s) ? s.share : s.amount, s.category || 'To tag', s.ref || '', split(s) ? s.amount : '']));
   return rows.map(r => r.map(cell).join(',')).join('\n') + '\n';
 }

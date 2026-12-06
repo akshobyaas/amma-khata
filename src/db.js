@@ -1,4 +1,4 @@
-import { planAmmaToggle } from './link.js';
+import { planAmmaToggle, ammaAmount } from './link.js';
 import { todayIST } from './format.js';
 // Firestore-backed store. The views only use this API, so tests can swap in a fake store.
 const V = '10.14.1';
@@ -102,7 +102,7 @@ export async function createStore(firebaseConfig) {
       const b = writeBatch(db);
       if (plan.action === 'create') {
         const ref = doc(collection(db, 'expenses'));
-        b.set(ref, { item: spend.name, itemKn, amount: spend.amount, date: spend.date || todayIST(), createdAt: now(), notifiedAt: null, paidBy: null });
+        b.set(ref, { item: spend.name, itemKn, amount: ammaAmount(spend), date: spend.date || todayIST(), createdAt: now(), notifiedAt: null, paidBy: null });
         b.update(doc(db, 'spends', spend.id), { amma: true, expenseId: ref.id });
       } else if (plan.action === 'delete') {
         b.delete(doc(db, 'expenses', spend.expenseId));
