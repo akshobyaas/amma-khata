@@ -40,7 +40,7 @@ export function openQuickAdd(store, { from = null, full = false, only = false, o
     save.disabled = !p;
     if (!p) { hint.textContent = input.value.trim() ? 'Add an amount, like "tea 40"' : 'Type what it was and the amount'; hint.classList.remove('ok'); return; }
     const c = categorise(p.name, cats);
-    hint.textContent = [p.name, money(p.amount), c || 'To tag', p.litres ? p.litres + ' L' : null, p.fullTank ? 'full tank' : null].filter(Boolean).join(' · ');
+    hint.textContent = [p.name, p.share ? money(p.share) + ' your share of ' + money(p.amount) : money(p.amount), c || 'To tag', p.litres ? p.litres + ' L' : null, p.fullTank ? 'full tank' : null].filter(Boolean).join(' · ');
     hint.classList.add('ok');
   }
   input.addEventListener('input', preview);
@@ -53,10 +53,10 @@ export function openQuickAdd(store, { from = null, full = false, only = false, o
     save.disabled = true; save.textContent = 'Saving…';
     const twin = findBankTwin(p, todayIST(), spends);
     let id;
-    if (twin) { id = twin.id; await store.updateSpend(id, { name: p.name, category, bike }); }
-    else id = await store.addSpend({ name: p.name, amount: p.amount, date: todayIST(), category, source: 'quick', bike });
+    if (twin) { id = twin.id; await store.updateSpend(id, { name: p.name, category, bike, ...(p.share ? { share: p.share } : {}) }); }
+    else id = await store.addSpend({ name: p.name, amount: p.amount, date: todayIST(), category, source: 'quick', bike, ...(p.share ? { share: p.share } : {}) });
     save.textContent = 'Add';
-    toast(store, { id, ...p, category, merged: !!twin });
+    toast(store, { id, ...p, amount: p.share ?? p.amount, category, merged: !!twin });
     if (!only) { done(); return; }
     input.value = ''; preview();
     hint.replaceChildren(h('span', { class: 'with-ic' }, icon('check-circle', null, 'fill'), 'Saved. Add another, or press Back.'));
