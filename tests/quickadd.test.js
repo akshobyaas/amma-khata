@@ -24,3 +24,14 @@ test('no amount, no entry', () => {
 test('a number with no name gets a generic name', () => {
   assert.deepEqual(parseQuick('150'), { name: 'Expense', amount: 150 });
 });
+
+test('"split N" saves his share of the bill', () => {
+  assert.deepEqual(parseQuick('dinner 1200 split 4'), { name: 'Dinner', amount: 1200, share: 300 });
+  assert.deepEqual(parseQuick('1000 snacks split 3'), { name: 'Snacks', amount: 1000, share: 333.33 });
+  assert.deepEqual(parseQuick('split 2 cab 450'), { name: 'Cab', amount: 450, share: 225 });
+});
+
+test('"split" with 1 or more than 20 people is not a split', () => {
+  assert.deepEqual(parseQuick('dinner 1200 split 1'), { name: 'Dinner', amount: 1200 });
+  assert.deepEqual(parseQuick('dinner 1200 split 21'), { name: 'Dinner', amount: 1200 });
+});
