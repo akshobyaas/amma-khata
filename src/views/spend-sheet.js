@@ -1,8 +1,9 @@
-// Edit one spend: name, amount, date, category, "Amma pays back", bike details, delete.
+// Edit one spend: name, amount, his share of a split bill, date, category, "Amma pays back", bike details, delete.
 import { h } from '../dom.js';
 import { CATEGORIES, money } from '../spending.js';
 import { catKey } from '../categorise.js';
 import { kannadaName } from '../extras.js';
+import { ammaAmount } from '../link.js';
 import { closeSheet } from '../motion.js';
 import { icon, CAT_ICONS } from '../icons.js';
 
@@ -34,6 +35,15 @@ export function openSpendSheet(entry, ctx, data) {
   const name = h('input', { type: 'text', value: spend.name || '' });
   const amount = h('input', { type: 'number', inputmode: 'decimal', step: '0.01', value: spend.amount });
   const date = h('input', { type: 'date', value: spend.date || '' });
+  // Split bill: only his share counts in totals. Empty = he paid just for himself.
+  const share = h('input', { type: 'number', inputmode: 'decimal', step: '0.01', placeholder: 'Whole amount is mine',
+    value: spend.share > 0 && spend.share < spend.amount ? spend.share : '' });
+  const splitBy = n => () => { const a = Number(amount.value); if (a > 0) share.value = Math.round(a / n * 100) / 100; };
+  const splitMsg = h('p', { class: 'note warn', hidden: true }, 'Your share must be more than ₹0 and less than the amount.');
+  const splitRow = h('div', { class: 'split-row' }, field('My share (₹)', share),
+    h('div', { class: 'chips' },
+      [2, 3, 4].map(n => h('button', { type: 'button', class: 'chip', onclick: splitBy(n) }, '÷' + n)),
+      h('button', { type: 'button', class: 'chip', onclick: () => { share.value = ''; } }, 'Not split')), splitMsg);
   const chips = h('div', { class: 'chips wrap' }, CATEGORIES.map(c => h('button', { type: 'button', class: 'chip' + (c === category ? ' on' : ''), 'data-cat': c, onclick: () => {
     category = c; chips.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.cat === c)); bikeBox.hidden = !isBike();
   } }, icon(CAT_ICONS[c]), c)));
@@ -65,6 +75,7 @@ export function openSpendSheet(entry, ctx, data) {
     src ? h('p', { class: 'meta' }, src) : null,
     field('What', name),
     h('div', { class: 'two' }, field('Amount (₹)', amount), field('Date', date)),
+    spend.parentId ? null : splitRow,
     h('span', { class: 'field-label' }, 'Category'), chips,
     bikeBox, itemsBox,
     spend.parentId ? null : ammaRow, ammaMsg,
@@ -86,11 +97,21 @@ export function openSpendSheet(entry, ctx, data) {
   async function save() {
     const amt = Number(amount.value);
     if (!(amt > 0) || !name.value.trim()) { dlg.querySelector('.gsheet-in').classList.add('shake'); return; }
-    const patch = { name: name.value.trim(), amount: amt, date: date.value || null, category };
+    const mine = share.value === '' ? null : Number(share.value);
+    if (mine != null && !(mine > 0 && mine < amt)) {
+      splitMsg.hidden = false;
+      dlg.querySelector('.gsheet-in').classList.add('shake'); return;
+    }
+    const patch = { name: name.value.trim(), amount: amt, share: mine, date: date.value || null, category };
     if (isBike()) patch.bike = { litres: litres.value ? Number(litres.value) : null, fullTank: full.checked,
       place: place.value.trim() || null, odometerKm: odo.value ? Number(odo.value) : null };
     await store.updateSpend(spend.id, patch);
     if (category && category !== spend.category && store.learnCat) store.learnCat(catKey(patch.name), category);
+    // Already on Amma's unpaid list: keep her amount in step with his share.
+    if (amma && spend.amma && expense && !expense.paidBy && store.updateExpense) {
+      const want = ammaAmount({ ...spend, ...patch });
+      if (want !== expense.amount) store.updateExpense(expense.id, { amount: want });
+    }
     if (amma !== !!spend.amma) {
       const r = await store.setAmma({ ...spend, ...patch }, expense, amma, kannadaName(patch.name));
       if (r.action === 'refuse') { ammaMsg.hidden = false; ammaMsg.textContent = r.reason; return; }

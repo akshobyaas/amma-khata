@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planAmmaToggle } from '../src/link.js';
+import { planAmmaToggle, ammaAmount } from '../src/link.js';
 
 const spend = { id: 's1', name: 'Petrol', amount: 500 };
 
@@ -21,4 +21,11 @@ test('nothing to do when the switch already matches', () => {
 });
 test('a link whose Amma item is gone is cleaned up when switched off', () => {
   assert.deepEqual(planAmmaToggle({ ...spend, expenseId: 'e1' }, null, false), { action: 'unlink' });
+});
+
+test('Amma is asked for his share of a split bill, else the whole amount', () => {
+  assert.equal(ammaAmount({ amount: 1200, share: 300 }), 300);
+  assert.equal(ammaAmount({ amount: 450 }), 450);
+  assert.equal(ammaAmount({ amount: 100, share: 100 }), 100);
+  assert.equal(ammaAmount({ amount: 100, share: null }), 100);
 });

@@ -1,5 +1,5 @@
 // In-memory store with the same API as src/db.js, for previewing screens without Firebase.
-import { planAmmaToggle } from '../src/link.js';
+import { planAmmaToggle, ammaAmount } from '../src/link.js';
 
 export function createFakeStore({ role = 'amma', expenses = [], payments = [], spends = [] } = {}) {
   const logCbs = [];
@@ -33,7 +33,7 @@ export function createFakeStore({ role = 'amma', expenses = [], payments = [], s
     async learnCat(k, c) { state.cats[k] = c; },
     async setAmma(spend, expense, on, itemKn = null) {
       const plan = planAmmaToggle(spend, expense, on); const s = find('spends', spend.id);
-      if (plan.action === 'create') { const id = 'e' + n++; state.expenses.push({ id, item: spend.name, itemKn, amount: spend.amount, date: spend.date, createdAt: now(), notifiedAt: null, paidBy: null }); Object.assign(s, { amma: true, expenseId: id }); }
+      if (plan.action === 'create') { const id = 'e' + n++; state.expenses.push({ id, item: spend.name, itemKn, amount: ammaAmount(spend), date: spend.date, createdAt: now(), notifiedAt: null, paidBy: null }); Object.assign(s, { amma: true, expenseId: id }); }
       else if (plan.action === 'delete') { state.expenses = state.expenses.filter(e => e.id !== spend.expenseId); Object.assign(s, { amma: false, expenseId: null }); }
       else if (plan.action === 'unlink') Object.assign(s, { amma: false, expenseId: null });
       emit(); emitSpends(); return plan;
