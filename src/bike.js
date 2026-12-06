@@ -14,7 +14,7 @@ export function bikeStats(entries) {
   const fuel = rows.filter(e => e.category === 'Bike-Fuel');
   const withL = fuel.filter(e => e.bike && e.bike.litres);
   const litres = Math.round(withL.reduce((s, e) => s + e.bike.litres, 0) * 100) / 100;
-  const paidL = withL.reduce((s, e) => s + paise(e.amount), 0);
+  const paidL = withL.reduce((s, e) => s + paise(e.paid ?? e.amount), 0); // full fill price, even if split
   const odo = rows.filter(e => e.bike && e.bike.odometerKm != null && e.date).sort((a, b) => a.date.localeCompare(b.date));
   const km = odo.length >= 2 ? odo.at(-1).bike.odometerKm - odo[0].bike.odometerKm : null;
   // Litres burnt over that distance: fills after the first reading up to the last one.

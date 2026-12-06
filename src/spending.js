@@ -16,8 +16,11 @@ export function combine(spends, expenses, categorise = () => null) {
   const out = spends.map(s => {
     const ex = s.expenseId ? byId.get(s.expenseId) : null;
     if (ex) linked.add(ex.id);
+    // Split bill: only his share counts; the full bill stays on the spend for bank matching.
+    const share = s.share > 0 && s.share < s.amount ? s.share : null;
     return {
-      id: s.id, name: s.name, amount: s.amount, date: s.date ?? null, category: s.category ?? null,
+      ...(share ? { paid: s.amount, share } : {}),
+      id: s.id, name: s.name, amount: share ?? s.amount, date: s.date ?? null, category: s.category ?? null,
       source: s.source || 'manual', amma: !!s.amma, ammaPaid: !!(ex && ex.paidBy), ref: s.ref || null,
       bike: s.bike || null, parentId: s.parentId || null, note: s.note || '', check: !!s.check,
       createdAt: s.createdAt || 0, kind: 'spend', expenseId: s.expenseId || null,
