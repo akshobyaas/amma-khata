@@ -231,3 +231,26 @@ test('the script copy of the categoriser matches the app one', () => {
   const gs = readFileSync(new URL('../apps-script/categorise.gs', import.meta.url), 'utf8').trim();
   assert.equal(gs, app);
 });
+
+test('a card payment email becomes one spend, keyed by the Gmail message so it is never added twice', () => {
+  const g = load();
+  const card = { id: 'msg-abc', time: 2_000_000_000, body: 'A/C XXX289 linked to card  debited Rs INR 773.30 on 08/12/26 POS txn.Avl Bal is Rs INR 893.37.To report fraud' };
+  const io = fakeIo({ messages: [card, card] });
+  g.runCheck(io, NAMES, 0, 0);
+  g.runCheck(io, NAMES, 0, 0);
+  assert.equal(io.db.spends.length, 1);
+  const s = io.db.spends[0];
+  assert.equal(s.amount, 773.3); assert.equal(s.name, 'Card payment'); assert.equal(s.date, '2026-12-08');
+  assert.equal(s.ref, 'card-msg-abc'); assert.equal(s.source, 'canara');
+  assert.ok(!JSON.stringify(io.db.spends).includes('893'), 'balance never stored');
+});
+
+test('a card payment joins a quick add of the same amount instead of doubling it', () => {
+  const g = load();
+  const io = fakeIo({ spends: [{ id: 'q1', name: 'Dinner', amount: 773.3, date: '2026-12-08', source: 'quick', category: 'Food', ref: null }],
+    messages: [{ id: 'msg-x', time: 2_000_000_000, body: 'A/C XXX289 linked to card debited Rs INR 773.30 on 08/12/26 POS txn.Avl Bal is Rs INR 1.00.' }] });
+  g.runCheck(io, NAMES, 0, 0);
+  assert.equal(io.db.spends.length, 1);
+  assert.equal(io.db.spends[0].ref, 'card-msg-x');
+  assert.equal(io.db.spends[0].name, 'Dinner');
+});

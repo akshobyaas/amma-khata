@@ -54,10 +54,19 @@ function matchCredit(credit, payments, seenRefs) {
 // with UPI Ref No.:125733396269". The balance in the same email is deliberately not read.
 var DEBIT_RE = /INR\s+([\d,]+(?:\.\d+)?)\s+has been DEBITED on\s+(\d{2})\/(\d{2})\/(\d{2})\s+from your account\s+\S+\s+to\s+(.+?)\s+with UPI Ref No\.?\s*:?\s*(\d+)/;
 
+// Card payments: "A/C XXX289 linked to card debited Rs INR 773.30 on 08/12/26 POS txn.Avl Bal is ...".
+// No payee and no ref; the script keys them by the Gmail message instead. Balance again not read.
+var CARD_RE = /linked to card\s+debited\s+Rs\.?\s*INR\s+([\d,]+(?:\.\d+)?)\s+on\s+(\d{2})\/(\d{2})\/(\d{2})\s+([A-Za-z]+)\s+txn/i;
+var CARD_KIND = { POS: 'Card payment', ATM: 'ATM cash', ECOM: 'Online card payment' };
+
 function parseCanaraDebit(body) {
-  var m = DEBIT_RE.exec(String(body).replace(/\s+/g, ' '));
-  if (!m) return null;
-  return { amount: Number(m[1].replace(/,/g, '')), date: '20' + m[4] + '-' + m[3] + '-' + m[2], payee: m[5].trim(), ref: m[6] };
+  var text = String(body).replace(/\s+/g, ' ');
+  var m = DEBIT_RE.exec(text);
+  if (m) return { amount: Number(m[1].replace(/,/g, '')), date: '20' + m[4] + '-' + m[3] + '-' + m[2], payee: m[5].trim(), ref: m[6] };
+  var c = CARD_RE.exec(text);
+  if (!c) return null;
+  return { amount: Number(c[1].replace(/,/g, '')), date: '20' + c[4] + '-' + c[3] + '-' + c[2],
+    payee: CARD_KIND[c[5].toUpperCase()] || 'Card payment', ref: null, card: true };
 }
 
 // A debit he already typed in (quick add / by hand, same amount, that day or the day before) gets the

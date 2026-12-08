@@ -112,3 +112,17 @@ test('matchDebit: same ref skips, a matching quick add is attached, otherwise ne
   assert.deepEqual(plain(reqDebit.matchDebit(d, [{ id: 'i', amount: 40, ref: null, source: 'ixora', date: '2026-12-04' }])), { action: 'new' });
   assert.deepEqual(plain(reqDebit.matchDebit({ ...d, amount: 11.52 }, [{ id: 'q', amount: 11.52, source: 'manual', date: '2026-12-04' }])), { action: 'attach', id: 'q' });
 });
+
+// Card payments come in a different email: no payee, no UPI ref.
+const CARD = 'Dear Customer, Thanking you for banking with Canara Bank. A/C XXX289 linked to card  debited Rs INR 773.30 on 08/12/26 POS txn.Avl Bal is Rs INR 893.37.To report fraud & stop further debit SMS SUSPECT to 56161.';
+
+test('parseCanaraDebit reads a card (POS) payment — never the balance', () => {
+  assert.deepEqual(plain(reqDebit.parseCanaraDebit(CARD)), { amount: 773.3, date: '2026-12-08', payee: 'Card payment', ref: null, card: true });
+  assert.ok(!JSON.stringify(reqDebit.parseCanaraDebit(CARD)).includes('893'));
+});
+
+test('card ATM and online wording get their own names', () => {
+  assert.equal(reqDebit.parseCanaraDebit(CARD.replace('POS txn', 'ATM txn')).payee, 'ATM cash');
+  assert.equal(reqDebit.parseCanaraDebit(CARD.replace('POS txn', 'ECOM txn')).payee, 'Online card payment');
+  assert.equal(reqDebit.parseCanaraDebit(CARD.replace('INR 773.30', 'INR 1,773.30')).amount, 1773.3);
+});

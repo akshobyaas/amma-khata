@@ -42,6 +42,7 @@ function runCheck(io, names, startMs, debitStartMs) {
 
 function checkOne_(io, m, names, debitStartMs) {
   var d = parseCanaraDebit(m.body);
+  if (d && d.card) { if (!m.id) return; d.ref = 'card-' + m.id; }   // card emails have no UPI ref
   if (d) { if (m.time >= debitStartMs) checkDebit_(io, d); return; }
   var c = parseCanara(m.body);
   if (!c || !isAmma(c.payer, names)) return;
@@ -219,7 +220,7 @@ function realIo_() {
     messages: function () {
       var out = [];
       GmailApp.search('from:canarabank@canarabank.com (CREDITED OR DEBITED) in:anywhere newer_than:3d').forEach(function (t) {
-        t.getMessages().forEach(function (m) { out.push({ body: m.getPlainBody(), time: m.getDate().getTime() }); });
+        t.getMessages().forEach(function (m) { out.push({ id: m.getId(), body: m.getPlainBody(), time: m.getDate().getTime() }); });
       });
       return out;
     },
