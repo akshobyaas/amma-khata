@@ -28,13 +28,13 @@ export function mount(el, ctx) {
 
   el.replaceChildren(h('section', { class: 'screen' },
     h('h1', { class: 'screen-title' }, 'More'),
-    h('div', { class: 'card glass stack' },
+    h('div', { class: 'setting' },
       h('div', { class: 'row-line' }, h('strong', { class: 'with-ic' }, icon('sun'), 'Look'), seg)),
-    h('div', { class: 'card glass stack' },
+    h('div', { class: 'setting' },
       h('div', { class: 'row-line' }, h('div', {}, h('strong', { class: 'with-ic' }, icon('zap'), 'Open on quick add'),
         h('span', { class: 'meta' }, 'Opening Lekka shows only the add box. Close it for the full app')), sw),
       h('p', { class: 'meta' }, 'Back tap: Good Lock → RegiStar → Back-Tap action → Open app → tap Lekka → Add expense. If Lekka shows no menu there, reinstall it from Chrome, or turn the switch above on.')),
-    h('div', { class: 'card glass stack' },
+    h('div', { class: 'setting' },
       h('div', { class: 'row-line' }, h('div', {}, h('strong', { class: 'with-ic' }, icon('download'), 'Download everything'), h('span', { class: 'meta' }, 'Spends, Amma\'s items and payments as one CSV')),
         h('button', { type: 'button', class: 'btn btn-pay small', onclick: () => {
           if (!data) return;

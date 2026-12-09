@@ -1,8 +1,8 @@
-// Every spend: search, category chips, running total, grouped by day; tap to edit.
+// Every spend as one ledger: search, category chips, running total; each day opens with its date and total.
 import { h } from '../dom.js';
 import { CATEGORIES, totals, money } from '../spending.js';
 import { todayIST } from '../format.js';
-import { watchAll, loading, dayLabel } from './data.js';
+import { watchAll, loading, dayLabel, marginDate } from './data.js';
 import { entryRow } from './home.js';
 import { openSpendSheet } from './spend-sheet.js';
 import { icon } from '../icons.js';
@@ -32,18 +32,21 @@ export function mount(el, ctx) {
       .filter(e => filter === 'all' || (filter === 'untagged' ? e.category == null : e.category === filter))
       .filter(e => !q || (e.name + ' ' + (e.category || '')).toLowerCase().includes(q));
     const t = totals(rows);
-    sum.textContent = rows.length + (rows.length === 1 ? ' entry · ' : ' entries · ') + money(t.total);
+    sum.replaceChildren(h('span', {}, rows.length + (rows.length === 1 ? ' entry' : ' entries')), h('b', {}, money(t.total)));
     const groups = new Map();
     for (const e of [...rows].sort((a, b) => (b.date || '0000') .localeCompare(a.date || '0000') || b.createdAt - a.createdAt)) {
-      const k = dayLabel(e.date, today);
+      const k = e.date || '';
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(e);
     }
-    let i = 0;
-    list.replaceChildren(...(rows.length ? [...groups].map(([label, es]) => h('div', { class: 'group' },
-      h('h3', { class: 'group-title' }, label, h('span', {}, money(totals(es).total))),
-      h('ul', { class: 'entries' }, es.map(e => entryRow(e, today, () => openSpendSheet(e, ctx, data), i++)))))
-      : [h('p', { class: 'empty-big' }, filter === 'untagged' ? h('span', { class: 'with-ic' }, icon('check-circle', null, 'fill'), 'All tagged') : 'Nothing here yet')]));
+    const dayRow = (iso, es) => {
+      const d = marginDate(iso || null);
+      return h('li', { class: 'lday' }, h('span', { class: 'lmargin' }, h('b', {}, d.day), h('small', {}, d.mon)),
+        h('h3', { class: 'lday-name' }, dayLabel(iso || null, today)), h('span', { class: 'lamt' }, money(totals(es).total)));
+    };
+    list.replaceChildren(rows.length
+      ? h('ul', { class: 'khata' }, [...groups].flatMap(([iso, es]) => [dayRow(iso, es), ...es.map(e => entryRow(e, () => openSpendSheet(e, ctx, data), { showDate: false }))]))
+      : h('p', { class: 'empty-big' }, filter === 'untagged' ? h('span', { class: 'with-ic' }, icon('check-circle', null, 'fill'), 'All tagged') : 'Nothing here yet'));
   }
   return stop;
 }
