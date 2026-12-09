@@ -1,6 +1,6 @@
 import { h, langToggle, shortDate } from '../dom.js';
 import { icon } from '../icons.js';
-import { loading } from './data.js';
+import { loading, ledgerLine, splitBar } from './data.js';
 import { t } from '../i18n.js';
 import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
 import { inr, todayIST, parseAmount, fill } from '../format.js';
@@ -15,6 +15,7 @@ import { countTo, closeSheet } from '../motion.js';
 export function mountOwner(root, { store, payee, getLang, setLang, notice = null }) {
   let data = { expenses: [], payments: [] };
   let names = {}, devices = [];
+  root.classList.add('his-khata');   // his side's khata look; Amma's own screen keeps hers
   root.replaceChildren(loading());
   const stopData = store.watch(next => { data = next; render(); });
   const stopNames = store.watchNames ? store.watchNames(n => { names = n; }) : () => {};
@@ -166,11 +167,10 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
   function summaryCard(lang) {
     const m = monthSummary(data.expenses, data.payments, todayIST().slice(0, 7));
     return h('section', { class: 'summary' },
-      h('div', { class: 'summary-figures' },
-        h('div', {}, h('span', { class: 'meta' }, t('spent', lang)), h('strong', {}, inr(m.spent))),
-        h('div', {}, h('span', { class: 'meta' }, t('received', lang)), h('strong', { class: 'paid' }, inr(m.received)))),
-      m.top.length ? h('ul', { class: 'summary-top' }, m.top.map(x => h('li', {},
-        h('span', {}, x.item), h('span', { class: 'bar', style: '--w:' + Math.round(x.amount / m.top[0].amount * 100) + '%' }), h('span', {}, inr(x.amount))))) : null);
+      h('ul', { class: 'lines' },
+        ledgerLine(t('spent', lang), inr(m.spent)),
+        ledgerLine(t('received', lang), inr(m.received), { tone: 'received' })),
+      m.top.length ? splitBar(Object.fromEntries(m.top.map(x => [x.item, x.amount])), inr) : null);
   }
 
   function phonesList(lang) {
@@ -204,12 +204,11 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
       .sort((a, b) => a.createdAt - b.createdAt);
     const busy = new Set(data.payments.filter(p => p.status === 'waiting').flatMap(p => p.expenseIds));
 
-    const alerts = toCheck.map(p => h('div', { class: 'alert enter' },
-      h('span', {},
-        h('strong', { style: 'display:block;font-size:20px' }, inr(p.amount)),
-        h('span', { class: 'meta', style: 'display:block' }, t(p.status === 'needs_check' || isStale(p, now) ? 'needsChecking' : 'statusWaiting', lang)),
-        p.payerName ? h('span', { class: 'meta', style: 'display:block' }, p.payerName) : null),
-      h('button', { type: 'button', class: 'btn-quiet', style: 'flex:0 0 auto', onclick: () => checkSheet(p, lang) }, t('check', lang))));
+    // Payments to look at: ledger lines with the highlighter, tap to check.
+    const alerts = toCheck.length ? h('ul', { class: 'lines checks' }, toCheck.map(p => ledgerLine(
+      h('span', { class: 'check-what' }, h('span', { class: 'll-hi' }, t(p.status === 'needs_check' || isStale(p, now) ? 'needsChecking' : 'statusWaiting', lang)),
+        p.payerName ? h('small', {}, p.payerName) : null),
+      inr(p.amount), { tone: 'waiting', onclick: () => checkSheet(p, lang) }))) : null;
 
     let i = 0;
     const isNew = id => { const n = !seen.has(id); seen.add(id); return n; };
