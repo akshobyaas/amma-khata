@@ -519,7 +519,10 @@ body.has-tabs .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .ll-leader { flex: 1; min-width: 12px; border-bottom: 2px dotted var(--rule); transform: translateY(-5px); }
 .ll-value { font-weight: 650; font-stretch: 85%; font-size: 19px; font-variant-numeric: tabular-nums; }
 .ll.owed .ll-value { color: var(--red); }
-.ll.waiting .ll-label { background: linear-gradient(transparent 52%, color-mix(in srgb, var(--gold) 62%, transparent) 52%, color-mix(in srgb, var(--gold) 62%, transparent) 92%, transparent 92%); padding: 0 2px; }
+/* Needs you: amber label with a dot, readable on black and on white. */
+.ll.waiting .ll-label, .ll-hi { color: var(--gold-text); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.ll.waiting .ll-label::before, .ll-hi::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex: none; }
+.ll.waiting .ll-value { color: var(--gold-text); }
 .ll.done > div { color: var(--ink-soft); }
 .ll.done .ic { color: var(--paid); width: 20px; height: 20px; }
 
@@ -602,10 +605,10 @@ body.has-tabs .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .his-khata .sheet-page { margin-top: 0; border-radius: 0; padding-top: 18px; min-height: 0; animation: none; }
 .his-khata .page-title { margin: 28px 16px 10px; font-size: 17px; font-weight: 650; color: var(--ink); }
 .his-khata .lines { margin: 0 16px 6px; }
-.his-khata .checks .ll-label { background: none; padding: 0; }
+.his-khata .checks .ll-label { color: inherit; font-weight: inherit; display: block; }
+.his-khata .checks .ll-label::before { content: none; }
 .his-khata .check-what { display: grid; gap: 2px; }
 .his-khata .check-what small { font-size: 13.5px; color: var(--ink-soft); }
-.ll-hi { background: linear-gradient(transparent 52%, color-mix(in srgb, var(--gold) 62%, transparent) 52%, color-mix(in srgb, var(--gold) 62%, transparent) 92%, transparent 92%); padding: 0 2px; }
 .ll.received .ll-value { color: var(--paid); }
 .his-khata .add { padding: 0 16px 18px; border-bottom: 0; }
 .his-khata .add .btn-ink { background: var(--gold); color: var(--gold-ink); box-shadow: none; }
