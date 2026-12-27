@@ -3,22 +3,40 @@ import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { inr, groupByDate, fill } from '../format.js';
 import { animateCancel } from '../motion.js';
+import { paidItems } from '../ledger.js';
 
 const stateKey = { waiting: 'statusWaiting', confirmed: 'statusConfirmed', needs_check: 'statusNeedsCheck', cancelled: 'statusCancelled', personal: 'statusPersonal' };
 const istDay = ms => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
 
-export function historyList(payments, lang, { showCancelled = false } = {}) {
+export function historyList(payments, lang, { showCancelled = false, expenses = [] } = {}) {
   const list = payments.filter(p => showCancelled || p.status !== 'cancelled')
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
   if (!list.length) return h('ul', { class: 'ledger history' }, h('li', { class: 'empty' }, t('noPayments', lang)));
-  return h('ul', { class: 'ledger history' }, list.map(p => h('li', { class: 'row' },
-    h('span', { class: 'badge' + (p.status === 'confirmed' ? ' ok' : ''), 'aria-hidden': 'true' }, p.status === 'confirmed' ? icon('check', null, 'bold') : ''),
-    h('span', { class: 'what' },
-      h('span', { class: 'name' }, shortDate(istDay(p.createdAt), lang)),
-      h('span', { class: 'state ' + (p.status === 'needs_check' ? 'waiting' : p.status) },
-        t(stateKey[p.status], lang) + (p.method === 'cash' ? ', ' + t('cash', lang) : '')),
-      p.payerName ? h('span', { class: 'meta' }, p.payerName) : null),
-    h('span', { class: 'amt' }, inr(p.amount)))));
+  // A payment row opens to show the items it paid for, newest first.
+  return h('ul', { class: 'ledger history' }, list.flatMap(p => {
+    const items = p.status === 'confirmed' ? paidItems(p, expenses) : [];
+    const sub = items.length ? h('li', { class: 'paid-items', hidden: true },
+      h('ul', {}, items.map(e => h('li', {},
+        h('span', { class: 'pi-date' }, shortDate(e.date, lang)),
+        h('span', { class: 'pi-name' }, e.item),
+        h('span', { class: 'pi-amt' }, inr(e.amount)))))) : null;
+    const toggle = sub ? (ev) => {
+      const row = ev.currentTarget; const open = sub.hidden;
+      sub.hidden = !open; row.setAttribute('aria-expanded', String(open));
+    } : null;
+    const row = h('li', { class: 'row' + (sub ? ' has-items' : ''), onclick: toggle,
+        role: sub ? 'button' : null, tabindex: sub ? '0' : null, 'aria-expanded': sub ? 'false' : null,
+        onkeydown: sub ? (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } } : null },
+      h('span', { class: 'badge' + (p.status === 'confirmed' ? ' ok' : ''), 'aria-hidden': 'true' }, p.status === 'confirmed' ? icon('check', null, 'bold') : ''),
+      h('span', { class: 'what' },
+        h('span', { class: 'name' }, shortDate(istDay(p.createdAt), lang)),
+        h('span', { class: 'state ' + (p.status === 'needs_check' ? 'waiting' : p.status) },
+          t(stateKey[p.status], lang) + (p.method === 'cash' ? ', ' + t('cash', lang) : '')),
+        p.payerName ? h('span', { class: 'meta' }, p.payerName) : null,
+        items.length ? h('span', { class: 'meta items-count' }, (items.length === 1 ? t('oneItem', lang) : fill(t('nItems', lang), { n: items.length })), icon('chevron-right', null, 'bold')) : null),
+      h('span', { class: 'amt' }, inr(p.amount)));
+    return sub ? [row, sub] : [row];
+  }));
 }
 
 // Rows grouped under one date line per day, the way a khata is written.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { balance, unpaid, allocate, canEdit, isStale, cancel } from '../src/ledger.js';
+import { paidItems, balance, unpaid, allocate, canEdit, isStale, cancel } from '../src/ledger.js';
 import { opening } from './fixtures.js';
 
 const pay = (o) => ({ id: 'p', amount: 0, expenseIds: [], method: 'upi', status: 'waiting', createdAt: 0, ...o });
@@ -68,4 +68,15 @@ test('the part of a payment marked as own money does not reduce the balance', ()
   const ex = [{ id: 'e1', amount: 1849, paidBy: 'p1' }, { id: 'e2', amount: 500, paidBy: null }];
   const pay = [{ id: 'p1', amount: 5350, ownMoney: 3501, status: 'confirmed', expenseIds: ['e1'] }];
   assert.equal(balance(ex, pay), 500);
+});
+
+test('paidItems lists what a payment covered, newest first', () => {
+  const ex = [
+    { id: 'a', item: 'Milk', amount: 30, date: '2026-12-01', createdAt: 1, paidBy: 'p1' },
+    { id: 'b', item: 'Petrol', amount: 200, date: '2026-12-05', createdAt: 2, paidBy: 'p1' },
+    { id: 'c', item: 'Bread', amount: 40, date: '2026-12-05', createdAt: 3, paidBy: 'p2' },
+    { id: 'd', item: 'Eggs', amount: 60, date: '2026-12-06', createdAt: 4 }
+  ];
+  assert.deepEqual(paidItems({ id: 'p1' }, ex).map(e => e.id), ['b', 'a']);
+  assert.deepEqual(paidItems({ id: 'p9' }, ex), []);
 });

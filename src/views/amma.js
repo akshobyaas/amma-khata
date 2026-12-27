@@ -210,7 +210,7 @@ export function mountAmma(root, { store, payee, getLang, setLang, notice = null,
         h('h2', { class: 'page-title' }, t('unpaidItems', lang)),
         h('ul', { class: 'ledger' }, rows),
         h('h2', { class: 'page-title' }, t('history', lang)),
-        historyList(data.payments, lang)),
+        historyList(data.payments, lang, { expenses: data.expenses })),
       paybar);
     renderBar(st);
     firstRender = false;

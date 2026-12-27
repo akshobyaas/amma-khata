@@ -236,7 +236,7 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
         h('h2', { class: 'page-title' }, t('unpaidItems', lang)),
         h('ul', { class: 'ledger' }, rows),
         h('h2', { class: 'page-title' }, t('history', lang)),
-        historyList(data.payments, lang, { showCancelled: true }),
+        historyList(data.payments, lang, { showCancelled: true, expenses: data.expenses }),
         h('h2', { class: 'page-title' }, "Amma's activity"),
         actBox,
         h('h2', { class: 'page-title' }, t('thisMonth', lang)),

@@ -46,3 +46,8 @@ export function pickable(expenses, payments, forPaymentId = null) {
   const busy = new Set(payments.filter(p => p.status === 'waiting' && p.id !== forPaymentId).flatMap(p => p.expenseIds));
   return unpaid(expenses).filter(e => !busy.has(e.id));
 }
+
+// The items one payment covered, newest first.
+export function paidItems(payment, expenses) {
+  return expenses.filter(e => e.paidBy === payment.id).sort((a, b) => byAge(b, a));
+}
