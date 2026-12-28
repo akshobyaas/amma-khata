@@ -132,6 +132,14 @@ export async function createStore(firebaseConfig) {
       expenseIds.forEach(e => b.update(doc(db, 'expenses', e), { paidBy: id }));
       await b.commit();
     },
+    // A bank credit and Amma's waiting payment are the same money: the bank one keeps her items, hers is cancelled.
+    async mergePayment(bankId, plan) {
+      const b = writeBatch(db);
+      b.update(doc(db, 'payments', bankId), { ...plan.bank, resolvedAt: now() });
+      plan.markPaid.forEach(e => b.update(doc(db, 'expenses', e), { paidBy: bankId }));
+      b.update(doc(db, 'payments', plan.cancel), { status: 'cancelled', resolvedAt: now() });
+      await b.commit();
+    },
     markPersonal(id) { return updateDoc(doc(db, 'payments', id), { status: 'personal', resolvedAt: now() }); },
     rejectPayment(id) { return updateDoc(doc(db, 'payments', id), { status: 'cancelled', resolvedAt: now() }); },
     async recordCash({ amount, expenseIds }) {

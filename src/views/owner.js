@@ -2,7 +2,7 @@ import { h, langToggle, shortDate } from '../dom.js';
 import { icon } from '../icons.js';
 import { loading, ledgerLine, splitBar } from './data.js';
 import { t } from '../i18n.js';
-import { balance, unpaid, allocate, canEdit, isStale, pickable } from '../ledger.js';
+import { balance, unpaid, allocate, canEdit, isStale, pickable, mergePlan } from '../ledger.js';
 import { inr, todayIST, parseAmount, fill } from '../format.js';
 import { timeline } from '../activity.js';
 import { kannadaName, nameKey, itemSuggestions, monthSummary, toCSV } from '../extras.js';
@@ -60,8 +60,18 @@ export function mountOwner(root, { store, payee, getLang, setLang, notice = null
     };
     const picker = pickList(open, pre, lang, showSplit);
     const who = [p.payerName, p.upiRef && 'UPI ' + p.upiRef].filter(Boolean).join(' · ');
+    // A bank credit with no items and Amma's waiting payment within two days may be the same money sent at a different amount.
+    const isBank = x => !!x.upiRef && x.status === 'needs_check' && !(x.expenseIds || []).length;
+    const near = x => Math.abs(x.createdAt - p.createdAt) < 2 * 864e5;
+    const partners = isBank(p) ? data.payments.filter(x => x.status === 'waiting' && near(x))
+      : p.status === 'waiting' ? data.payments.filter(x => isBank(x) && near(x)) : [];
+    const merge = partners.length ? h('div', { class: 'merge' }, h('p', { class: 'note' }, t('mergeNote', lang)),
+      partners.map(x => h('button', { type: 'button', class: 'btn btn-line sheet-wide', onclick: async () => {
+        const [bank, waiting] = isBank(p) ? [p, x] : [x, p];
+        await store.mergePayment(bank.id, mergePlan(bank, waiting)); closeSheet(dlg);
+      } }, fill(t(isBank(p) ? 'sameAsHers' : 'sameAsBank', lang), { amt: inr(x.amount) })))) : null;
     const dlg = sheet(t('needsChecking', lang) + ' · ' + inr(p.amount),
-      [who ? h('p', { class: 'note' }, who) : null, h('p', { class: 'note' }, t('coversItems', lang)), picker.el, split],
+      [who ? h('p', { class: 'note' }, who) : null, merge, h('p', { class: 'note' }, t('coversItems', lang)), picker.el, split],
       [h('button', { type: 'button', class: 'btn btn-line', onclick: async () => { await store.rejectPayment(p.id); closeSheet(dlg); } }, t('notReceived', lang)),
        h('button', { type: 'button', class: 'btn btn-ink', onclick: async () => { await store.resolvePayment(p.id, picker.ids(), picked() > 0 ? rest() : 0); closeSheet(dlg); } }, t('confirmReceived', lang)),
        h('button', { type: 'button', class: 'btn-quiet sheet-wide', onclick: async () => { await store.markPersonal(p.id); closeSheet(dlg); } }, t('myMoney', lang))]);

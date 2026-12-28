@@ -650,3 +650,7 @@ body.has-tabs .his-khata .paybar { left: 0; right: 0; bottom: calc(62px + env(sa
 .his-khata .paybar .btn-quiet { min-height: 40px; }
 .his-khata .lang { --band-ink: var(--ink); border-color: var(--rule); }
 .his-khata .lang[data-lang="en"] button[lang="en"], .his-khata .lang[data-lang="kn"] button[lang="kn"] { color: var(--page); }
+
+/* Check sheet: fold a bank credit and her waiting payment together */
+.merge { display: grid; gap: 8px; margin: 4px 0 12px; }
+.merge .btn { width: 100%; }

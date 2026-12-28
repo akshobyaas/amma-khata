@@ -47,7 +47,15 @@ export function pickable(expenses, payments, forPaymentId = null) {
   return unpaid(expenses).filter(e => !busy.has(e.id));
 }
 
-// The items one payment covered, newest first.
+// The items one payment covered, newest first: those it names, plus any that point at it.
 export function paidItems(payment, expenses) {
-  return expenses.filter(e => e.paidBy === payment.id).sort((a, b) => byAge(b, a));
+  const named = new Set(payment.expenseIds || []);
+  return expenses.filter(e => e.paidBy === payment.id || named.has(e.id)).sort((a, b) => byAge(b, a));
+}
+
+// The bank credit that really arrived takes over Amma's waiting payment: its items, and the waiting one is cancelled.
+// Any extra she sent stays as credit (ownMoney 0).
+export function mergePlan(bankPayment, waitingPayment) {
+  const ids = [...(waitingPayment.expenseIds || [])];
+  return { bank: { status: 'confirmed', expenseIds: ids, ownMoney: 0 }, cancel: waitingPayment.id, markPaid: ids };
 }

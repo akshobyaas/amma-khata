@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paidItems, balance, unpaid, allocate, canEdit, isStale, cancel } from '../src/ledger.js';
+import { paidItems, mergePlan, balance, unpaid, allocate, canEdit, isStale, cancel } from '../src/ledger.js';
 import { opening } from './fixtures.js';
 
 const pay = (o) => ({ id: 'p', amount: 0, expenseIds: [], method: 'upi', status: 'waiting', createdAt: 0, ...o });
@@ -79,4 +79,21 @@ test('paidItems lists what a payment covered, newest first', () => {
   ];
   assert.deepEqual(paidItems({ id: 'p1' }, ex).map(e => e.id), ['b', 'a']);
   assert.deepEqual(paidItems({ id: 'p9' }, ex), []);
+});
+
+test('paidItems also lists items named on the payment, even if they point at a cancelled duplicate', () => {
+  const ex = [
+    { id: 'a', item: 'Milk', amount: 30, date: '2026-12-01', createdAt: 1, paidBy: 'dup' },
+    { id: 'b', item: 'Petrol', amount: 200, date: '2026-12-05', createdAt: 2, paidBy: 'bank' }
+  ];
+  assert.deepEqual(paidItems({ id: 'bank', expenseIds: ['a'] }, ex).map(e => e.id), ['b', 'a']);
+});
+
+test('mergePlan folds her waiting payment into the bank payment that actually arrived', () => {
+  const bank = { id: 'bank', amount: 8250, status: 'needs_check', expenseIds: [] };
+  const waiting = { id: 'w', amount: 8210, status: 'waiting', expenseIds: ['x', 'y'] };
+  assert.deepEqual(mergePlan(bank, waiting), {
+    bank: { status: 'confirmed', expenseIds: ['x', 'y'], ownMoney: 0 },
+    cancel: 'w', markPaid: ['x', 'y']
+  });
 });
